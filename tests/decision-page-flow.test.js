@@ -6,7 +6,7 @@ const { DRAFT_KEY } = require("../utils/storage");
 
 function harness() {
   const storage = new Map();
-  const calls = { navigation: [], scroll: [], toasts: [], copied: [] };
+  const calls = { navigation: [], backDeltas: [], scroll: [], toasts: [], copied: [] };
   const modals = [];
   const stack = [];
   global.wx = {
@@ -18,7 +18,7 @@ function harness() {
     showToast: (options) => calls.toasts.push(options.title),
     showModal: (options) => options.success(modals.shift() || { confirm: false }),
     navigateTo: (options) => { calls.navigation.push(options.url); options.complete?.(); },
-    navigateBack: () => calls.navigation.push("back"),
+    navigateBack: (options = {}) => { calls.navigation.push("back"); calls.backDeltas.push(options.delta || 1); },
     redirectTo: (options) => calls.navigation.push(options.url),
     reLaunch: (options) => calls.navigation.push(options.url),
     switchTab: (options) => calls.navigation.push(options.url),
@@ -30,13 +30,49 @@ function harness() {
     let definition;
     global.Page = (page) => { definition = page; };
     delete require.cache[path]; require(path);
-    const page = { ...definition, data: structuredClone(definition.data), setData(patch, callback) { Object.assign(this.data, patch); callback?.(); } };
+    const page = { ...definition, route: `pages/${name}/${name}`, data: structuredClone(definition.data), setData(patch, callback) { Object.assign(this.data, patch); callback?.(); } };
     stack.push(page); page.onLoad?.(options); page.onShow?.();
     return page;
   };
   return { storage, calls, modals, stack, load };
 }
 const input = (page, key, value) => page.onInput({ currentTarget: { dataset: { key } }, detail: { value } });
+
+test("checks reuse the existing form, preserving latest inputs through repeated calculations and failed storage", () => {
+  for (const scenario of ["rent", "budget"]) {
+    const h = harness(); const form = h.load("decision", { scenario }); form.fillExample();
+    for (let i = 0; i < 2; i++) {
+      h.load("decision-result", { scenario });
+      const checks = h.load("decision-check", { scenario }); checks.openTool();
+      assert.equal(h.calls.navigation.at(-1), "back"); assert.equal(h.calls.backDeltas.at(-1), 2);
+      h.stack.splice(h.stack.length - h.calls.backDeltas.at(-1));
+      assert.equal(h.stack.at(-1), form);
+      input(form, scenario === "rent" ? "aHousing" : "cash", i ? "5500" : "4500");
+    }
+    assert.equal(h.storage.get(KEYS[scenario]).values[scenario === "rent" ? "aHousing" : "cash"], "5500");
+    wx.setStorageSync = () => { throw new Error("quota"); };
+    input(form, scenario === "rent" ? "aHousing" : "cash", "6500");
+    const result = h.load("decision-result", { scenario }); const before = structuredClone(result.data.result);
+    const checks = h.load("decision-check", { scenario }); checks.openTool(); h.stack.splice(-2);
+    assert.equal(h.stack.at(-1).data.values[scenario === "rent" ? "aHousing" : "cash"], "6500");
+    assert.deepEqual(h.load("decision-result", { scenario }).data.result, before);
+  }
+});
+
+test("checks match route and scenario, reuse Offer input, and handle navigation failures", () => {
+  const h = harness(); const offer = { route: "pages/calculator/calculator", data: {} }; h.stack.push(offer);
+  const rent = h.load("decision", { scenario: "rent" });
+  const checks = h.load("decision-check", { scenario: "rent" });
+  checks.changeTopic({ detail: { value: "2" } }); checks.openTool();
+  assert.equal(h.calls.navigation.at(-1), "/pages/decision/decision?scenario=budget");
+  checks.changeTopic({ detail: { value: "0" } }); checks.openTool();
+  assert.equal(h.calls.navigation.at(-1), "back"); assert.equal(h.calls.backDeltas.at(-1), 2);
+  checks.changeTopic({ detail: { value: "1" } });
+  wx.navigateBack = (options) => options.fail(); checks.openTool();
+  assert.match(h.calls.toasts.at(-1), /重试/); assert.equal(h.stack[1], rent);
+  wx.navigateTo = (options) => options.fail(); checks.changeTopic({ detail: { value: "2" } }); checks.openTool();
+  assert.match(h.calls.toasts.at(-1), /重试/);
+});
 
 test("study form preserves unknown gains, continues step, computes and recalculates live inputs", () => {
   const h = harness(); let form = h.load("decision", { scenario: "study" });

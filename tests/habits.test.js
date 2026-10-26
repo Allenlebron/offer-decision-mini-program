@@ -5,10 +5,10 @@ const { clearAllData } = require("../utils/decision-storage");
 const { DRAFT_KEY } = require("../utils/storage");
 
 function harness() {
-  const storage = new Map(); const modals = []; const calls = { copied: [], routes: [], tabHidden: false };
+  const storage = new Map(); const modals = []; const calls = { copied: [], routes: [], scroll: [], toasts: [], tabHidden: false };
   global.wx = { getStorageSync: (key) => structuredClone(storage.get(key)),
     setStorageSync: (key, value) => storage.set(key, structuredClone(value)),
-    removeStorageSync: (key) => storage.delete(key), showShareMenu() {}, showToast() {}, pageScrollTo() {},
+    removeStorageSync: (key) => storage.delete(key), showShareMenu() {}, showToast: (options) => calls.toasts.push(options.title), pageScrollTo: (options) => calls.scroll.push(options),
     showModal: (options) => options.success(modals.shift() || { confirm: false }),
     setClipboardData: (options) => { calls.copied.push(options.data); options.success?.(); },
     navigateTo: ({ url }) => calls.routes.push(url),
@@ -30,6 +30,70 @@ const chooseGoal = (page, key, value) => {
   assert.notEqual(index, -1);
   page.chooseGoal(event(key, String(index)));
 };
+
+test("delete confirmation crossing midnight preserves both dates and reports cancellation", () => {
+  const RealDate = Date; let clock = new RealDate(2026, 9, 23, 23, 59, 50).getTime();
+  global.Date = class extends RealDate { constructor(...args) { super(...(args.length ? args : [clock])); } static now() { return clock; } };
+  try {
+    for (const action of ["sleep", "exercise"]) {
+      clock = new RealDate(2026, 9, 23, 23, 59, 50).getTime();
+      const h = harness(); let state = empty();
+      state = updateDay(state, "2026-10-23", action, action === "sleep" ? 7 : { type: "篮球", minutes: 30 });
+      state = updateDay(state, "2026-10-24", action, action === "sleep" ? 8 : { type: "游泳", minutes: 60 }, "2026-10-24");
+      h.storage.set(HABITS_KEY, state); const page = h.load(); let pending;
+      wx.showModal = (options) => { pending = options.success; };
+      if (action === "sleep") page.removeSleep(); else page.removeExercise({ currentTarget: { dataset: { index: 0 } } });
+      clock = new RealDate(2026, 9, 24, 0, 0, 10).getTime(); pending({ confirm: true });
+      assert.deepEqual(h.storage.get(HABITS_KEY), state);
+      assert.equal(page.data.selected, "2026-10-24"); assert.match(h.calls.toasts.at(-1), /日期.*未删除/);
+    }
+  } finally { global.Date = RealDate; }
+});
+
+test("cancelled deletion or changed selection preserves records, while historical deletion still works", () => {
+  const h = harness(); let state = empty();
+  for (const day of ["2026-01-01", "2026-01-02"]) {
+    state = updateDay(state, day, "sleep", 7); state = updateDay(state, day, "exercise", { type: "篮球", minutes: 30 });
+  }
+  h.storage.set(HABITS_KEY, state); const page = h.load(); let pending;
+  wx.showModal = (options) => { pending = options.success; };
+  page.chooseDate({ detail: { value: "2026-01-01" } }); page.removeSleep(); pending({ confirm: false });
+  assert.deepEqual(h.storage.get(HABITS_KEY), state);
+  page.removeExercise({ currentTarget: { dataset: { index: 0 } } });
+  page.chooseDate({ detail: { value: "2026-01-02" } }); pending({ confirm: true });
+  assert.deepEqual(h.storage.get(HABITS_KEY), state);
+  page.removeSleep(); pending({ confirm: true });
+  assert.equal(page.data.day.sleep, null); assert.equal(page.state.days["2026-01-01"].sleep, 7);
+});
+
+test("record validation and failed writes keep the editor and draft visible without scrolling to the page top", () => {
+  const h = harness(); const page = h.load();
+  for (const [field, inputKey, invalid, valid, save] of [["exercise", "minutesInput", "0", "30", "addExercise"], ["sleep", "sleepInput", "bad", "7.5", "saveSleep"], ["water", "waterInput", "0", "250", "addWater"]]) {
+    page.toggleDetail({ currentTarget: { dataset: { key: field } } });
+    page.input(event(inputKey, invalid)); const before = structuredClone(h.storage.get(HABITS_KEY));
+    const submit = () => save === "addWater" ? page.addWater({ currentTarget: { dataset: {} } }) : page[save]();
+    submit(); assert.equal(page.data.errorField, field); assert.ok(page.data.error); assert.equal(page.data[inputKey], invalid);
+    assert.equal(page.data.details[field], true); assert.deepEqual(h.storage.get(HABITS_KEY), before);
+    page.input(event(inputKey, valid)); assert.equal(page.data.error, "");
+    const write = wx.setStorageSync; wx.setStorageSync = () => { throw new Error("quota"); }; submit();
+    assert.equal(page.data.errorField, field); assert.equal(page.data[inputKey], valid); assert.deepEqual(h.storage.get(HABITS_KEY), before);
+    wx.setStorageSync = write; submit(); assert.equal(page.data.error, ""); assert.equal(page.data.errorField, "");
+  }
+  assert.equal(h.calls.scroll.some((call) => call.scrollTop === 0), false);
+});
+
+test("training and recovery plans toggle off, persist and preserve actual records on save failure", () => {
+  const h = harness(); const page = h.load(); page.input(event("minutesInput", "30")); page.addExercise();
+  const choose = (plan) => page.planDay({ currentTarget: { dataset: { plan } } });
+  choose("train"); choose("train"); assert.equal(page.data.day.plan, undefined);
+  choose("train"); choose("rest"); assert.equal(page.data.day.plan, "rest");
+  const write = wx.setStorageSync; wx.setStorageSync = () => { throw new Error("quota"); }; choose("rest");
+  assert.equal(page.data.day.plan, "rest"); wx.setStorageSync = write; choose("rest");
+  assert.equal(page.data.day.plan, undefined); assert.equal(h.load().data.day.plan, undefined);
+  assert.equal(page.data.day.exercise[0].minutes, 30); assert.equal(page.data.week.strengthDays, 1);
+  const onlyPlan = updateDay(empty(), dateKey(), "plan", "train");
+  assert.deepEqual(updateDay(onlyPlan, dateKey(), "plan", null).days, {});
+});
 
 test("local dates and Monday weeks cross year, month and leap-day boundaries", () => {
   assert.equal(dateKey(new Date(2026, 9, 19, 0, 1)), "2026-10-19");

@@ -88,8 +88,9 @@ function updateDay(state, key, action, value, today = dateKey()) {
     if (!Number.isInteger(value) || value < 0 || value >= day.exercise.length) throw new Error("这条记录已不存在，请刷新");
     day.exercise.splice(value, 1);
   } else if (action === "plan") {
-    if (!["train", "rest"].includes(value)) throw new Error("请选择训练或恢复安排");
-    day.plan = value;
+    if (value !== null && !["train", "rest"].includes(value)) throw new Error("请选择训练或恢复安排");
+    if (value === null) delete day.plan;
+    else day.plan = value;
   } else if (action === "windDown") {
     if (typeof value !== "boolean") throw new Error("请核对睡前准备状态");
     day.windDown = value;

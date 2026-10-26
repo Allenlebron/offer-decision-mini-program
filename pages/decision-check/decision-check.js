@@ -45,7 +45,18 @@ Page({
       this.blocked = false; this.values = emptyChecks(this.data.scenario); this.setData({ notice: "" }); this.refresh();
     } });
   },
-  openTool() { wx.navigateTo({ url: CHECKS[this.data.scenario].path }); },
+  openTool() {
+    const pages = getCurrentPages();
+    const scenario = this.data.scenario;
+    const route = CHECKS[scenario].path.split("?")[0].slice(1);
+    const fail = () => wx.showToast({ title: "页面未打开，请重试", icon: "none" });
+    for (let index = pages.length - 2; index >= 0; index--) {
+      if (pages[index].route === route && (scenario === "offer" || pages[index].data.scenario === scenario)) {
+        wx.navigateBack({ delta: pages.length - 1 - index, fail }); return;
+      }
+    }
+    wx.navigateTo({ url: CHECKS[scenario].path, fail });
+  },
   openHabits() { wx.switchTab({ url: "/pages/habits/habits" }); },
   openAbout() { wx.navigateTo({ url: "/pages/about/about" }); },
   copySource() { wx.setClipboardData({ data: getPublicSourceUrl("article"), fail: () => wx.showToast({ title: "复制失败，请重试", icon: "none" }) }); },

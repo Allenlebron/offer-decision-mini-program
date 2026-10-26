@@ -2,7 +2,7 @@ const { HABITS_KEY, TYPES, FEELINGS, CUPS, dateKey, validDate, shiftDate, dayDat
 const { enableShareMenu, scenarioShare, celebrationShare } = require("../../utils/share");
 
 Page({
-  data: { tab: "today", today: "", selected: "", status: "ready", error: "", notice: "", waterInput: "", sleepInput: "", minutesInput: "", typeIndex: 0, types: TYPES,
+  data: { tab: "today", today: "", selected: "", status: "ready", error: "", errorField: "", notice: "", waterInput: "", sleepInput: "", minutesInput: "", typeIndex: 0, types: TYPES,
     details: { water: false, sleep: false, exercise: false }, editExerciseIndex: -1, progressExpanded: false, feedbackKind: "", scene: {}, cup: 250, cupIndex: 1,
     cups: CUPS.map((value) => `${value} ml`), feelings: FEELINGS, feelingIndex: 0,
     goalsForm: { water: 0, sleep: 0, strength: 0 }, goalFields: [], goals: {}, day: { water: [], sleep: null, exercise: [] }, stats: {}, week: {}, recent: [], recentEntries: [], recentRecordedDays: 0, rings: [], dailyComplete: false,
@@ -48,13 +48,13 @@ Page({
     if (this.data.today !== today) {
       this.closeCelebration();
       const selected = !this.data.selected || this.data.selected === this.data.today ? today : this.data.selected;
-      this.setData({ today, selected, waterInput: "", sleepInput: "", minutesInput: "", editExerciseIndex: -1, error: "", notice: "" });
+      this.setData({ today, selected, waterInput: "", sleepInput: "", minutesInput: "", editExerciseIndex: -1, error: "", errorField: "", notice: "" });
       this.render(); this.fillSleep();
     }
   },
   load() {
     const result = readHabits(); this.state = result.state;
-    this.setData({ status: result.status, error: "", notice: "", editExerciseIndex: -1, minutesInput: "", today: dateKey(), selected: this.data.selected || dateKey() });
+    this.setData({ status: result.status, error: "", errorField: "", notice: "", editExerciseIndex: -1, minutesInput: "", today: dateKey(), selected: this.data.selected || dateKey() });
     if (this.state) { this.render(); this.fillSleep(); this.fillGoals(); }
   },
   render() {
@@ -125,13 +125,13 @@ Page({
   },
   switchTab(event) {
     if (this.data.editExerciseIndex >= 0) this.cancelExerciseEdit();
-    this.refreshDate(); this.setData({ tab: event.currentTarget.dataset.tab, error: "", notice: "" }, () => this.drawRings());
+    this.refreshDate(); this.setData({ tab: event.currentTarget.dataset.tab, error: "", errorField: "", notice: "" }, () => this.drawRings());
     if (this.data.tab === "settings" && this.state) this.fillGoals();
   },
   chooseDate(event) {
     const selected = event.detail.value;
     if (!validDate(selected) || selected > dateKey()) return;
-    this.setData({ selected, error: "", notice: "", feedbackKind: "", waterInput: "", minutesInput: "", editExerciseIndex: -1, details: { water: false, sleep: false, exercise: false } }); this.render(); this.fillSleep();
+    this.setData({ selected, error: "", errorField: "", notice: "", feedbackKind: "", waterInput: "", minutesInput: "", editExerciseIndex: -1, details: { water: false, sleep: false, exercise: false } }); this.render(); this.fillSleep();
   },
   openDay(event) {
     const date = event.detail?.value || event.currentTarget.dataset.date;
@@ -141,7 +141,7 @@ Page({
   goToday() { this.chooseDate({ detail: { value: dateKey() } }); },
   input(event) {
     const key = event.currentTarget.dataset.key;
-    if (["waterInput", "sleepInput", "minutesInput"].includes(key)) this.setData({ [key]: event.detail.value, error: "", notice: "" });
+    if (["waterInput", "sleepInput", "minutesInput"].includes(key)) this.setData({ [key]: event.detail.value, error: "", errorField: "", notice: "" });
   },
   chooseGoal(event) {
     const key = event.currentTarget.dataset.key;
@@ -149,7 +149,7 @@ Page({
     const index = Number(event.detail.value);
     if (!field || !Number.isInteger(index) || !field.options[index]) return;
     this.setData({ goalsForm: { ...this.data.goalsForm, [key]: field.options[index].value },
-      goalFields: this.data.goalFields.map((item) => item.key === key ? { ...item, index } : item), error: "", notice: "" });
+      goalFields: this.data.goalFields.map((item) => item.key === key ? { ...item, index } : item), error: "", errorField: "", notice: "" });
   },
   chooseType(event) { this.setData({ typeIndex: Number(event.detail.value) }); },
   chooseFeeling(event) {
@@ -162,20 +162,25 @@ Page({
     this.commit({ ...this.state, preferences: { cup: CUPS[index] } }, "常用杯容量已保存");
   },
   addCup() { this.addWater({ currentTarget: { dataset: { amount: this.data.cup } } }); },
-  planDay(event) { this.change("plan", event.currentTarget.dataset.plan, event.currentTarget.dataset.plan === "rest" ? "恢复也是安排，不用补一个训练任务。" : "今天想练一练，完成后再记下。", "exercise"); },
+  planDay(event) {
+    this.refreshDate();
+    const plan = event.currentTarget.dataset.plan;
+    const value = this.data.day.plan === plan ? null : plan;
+    this.change("plan", value, value === null ? "已取消安排，运动记录保持不变。" : plan === "rest" ? "恢复也是安排，不用补一个训练任务。" : "今天想练一练，完成后再记下。", "exercise");
+  },
   windDown() {
     this.refreshDate();
     if (this.data.selected !== this.data.today) return;
     this.change("windDown", !this.data.day.windDown, this.data.day.windDown ? "已撤销睡前准备，不影响睡眠记录。" : "睡前准备记下了。放下手机，晚安。", "sleep");
   },
-  showError(message) {
-    this.setData({ error: message, notice: "" });
-    wx.pageScrollTo({ scrollTop: 0, duration: 0 });
+  showError(message, errorField = "") {
+    this.setData({ error: message, errorField, notice: "", ...(errorField ? { details: { ...this.data.details, [errorField]: true } } : {}) });
+    if (!errorField) wx.showToast({ title: message, icon: "none" });
   },
   commit(next, notice, celebrate = false, feedbackKind = "") {
     if (celebrate) next = { ...next, celebratedOn: this.data.selected };
-    if (!saveHabits(next)) { this.showError("未能保存，这次操作没有生效。请重试。"); return false; }
-    this.state = next; this.render(); this.setData({ error: "", notice, feedbackKind });
+    if (!saveHabits(next)) { this.showError("未能保存，这次操作没有生效。请重试。", feedbackKind); return false; }
+    this.state = next; this.render(); this.setData({ error: "", errorField: "", notice, feedbackKind });
     if (celebrate) this.openCelebration();
     else wx.showToast({ title: notice, icon: "none" });
     return true;
@@ -190,7 +195,7 @@ Page({
         !dailyAchievement(this.state, selected).complete && dailyAchievement(next, selected).complete;
       return this.commit(next, notice, celebrate, feedbackKind);
     }
-    catch (error) { this.showError(error.message); return false; }
+    catch (error) { this.showError(error.message, feedbackKind); return false; }
   },
   addWater(event) {
     const value = event.currentTarget.dataset.amount || parseNumber(this.data.waterInput, 1, 2000, true);
@@ -200,7 +205,7 @@ Page({
   saveSleep() {
     this.refreshDate();
     const value = parseNumber(this.data.sleepInput, 0.1, 24);
-    if (value === null) { this.showError("请填写 0.1–24 小时的睡眠时长"); return; }
+    if (value === null) { this.showError("请填写 0.1–24 小时的睡眠时长", "sleep"); return; }
     if (this.change("sleep", { hours: value, feeling: FEELINGS[this.data.feelingIndex] }, "昨晚的睡眠已记下。照实记录，就很好。", "sleep")) {
       this.fillSleep(); this.setData({ details: { ...this.data.details, sleep: false } });
     }
@@ -223,24 +228,30 @@ Page({
     const record = Number.isInteger(index) && dayData(this.state, selected).exercise[index];
     if (!record) { this.showError("这条记录已不存在，请重新选择"); return; }
     this.setData({ editExerciseIndex: index, typeIndex: TYPES.indexOf(record.type), minutesInput: String(record.minutes),
-      details: { ...this.data.details, exercise: true }, error: "", notice: "" },
+      details: { ...this.data.details, exercise: true }, error: "", errorField: "", notice: "" },
     () => wx.pageScrollTo({ selector: "#exercise-editor", duration: 200 }));
   },
   cancelExerciseEdit() {
-    this.setData({ editExerciseIndex: -1, minutesInput: "", typeIndex: 0, error: "", notice: "" });
+    this.setData({ editExerciseIndex: -1, minutesInput: "", typeIndex: 0, error: "", errorField: "", notice: "" });
   },
   removeExercise(event) {
     if (this.data.editExerciseIndex >= 0) return;
     const index = Number(event.currentTarget.dataset.index);
     const selected = this.data.selected;
-    wx.showModal({ title: "删除这条运动记录？", content: "删除后周统计会一起更新。", confirmText: "删除", success: (result) => {
-      if (result.confirm && selected === this.data.selected) this.change("removeExercise", index, "已删除运动记录");
+    wx.showModal({ title: "删除这条运动记录？", content: `${selected} 的记录，删除后周统计会一起更新。`, confirmText: "删除", success: (result) => {
+      if (!result.confirm) return;
+      this.refreshDate();
+      if (selected !== this.data.selected) { wx.showToast({ title: "日期已变化，未删除记录，请重新选择。", icon: "none" }); return; }
+      this.change("removeExercise", index, "已删除运动记录");
     } });
   },
   removeSleep() {
     const selected = this.data.selected;
-    wx.showModal({ title: "删除这天的睡眠记录？", confirmText: "删除", success: (result) => {
-      if (result.confirm && selected === this.data.selected && this.change("sleep", null, "已删除睡眠记录")) this.fillSleep();
+    wx.showModal({ title: "删除这天的睡眠记录？", content: `${selected} 的睡眠记录。`, confirmText: "删除", success: (result) => {
+      if (!result.confirm) return;
+      this.refreshDate();
+      if (selected !== this.data.selected) { wx.showToast({ title: "日期已变化，未删除记录，请重新选择。", icon: "none" }); return; }
+      if (this.change("sleep", null, "已删除睡眠记录")) this.fillSleep();
     } });
   },
   saveGoals() {
@@ -248,7 +259,7 @@ Page({
   },
   exportData() {
     if (!this.state) return;
-    wx.setClipboardData({ data: JSON.stringify(this.state, null, 2), success: () => this.setData({ notice: "已复制 JSON，可粘贴到文件留存", error: "" }), fail: () => this.showError("复制失败，请重试") });
+    wx.setClipboardData({ data: JSON.stringify(this.state, null, 2), success: () => this.setData({ notice: "已复制 JSON，可粘贴到文件留存", error: "", errorField: "" }), fail: () => this.showError("复制失败，请重试") });
   },
   clearHabits() {
     wx.showModal({ title: "清除日常打卡数据？", content: "将删除全部打卡记录和目标，无法恢复。Offer、租房和预算数据不受影响。", confirmText: "清除", confirmColor: "#A12F39", success: (result) => {

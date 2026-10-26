@@ -84,6 +84,7 @@
 .habits-page button.danger { color: var(--danger); }
 .feedback { margin-bottom: 16px; padding: 12px; background: var(--accent-soft); color: var(--accent-strong); font-size: 14px; border-radius: 8px; }
 .feedback.error { color: var(--danger); background: var(--surface-error); }
+.field-error { margin: 8px 0 0; line-height: 1.5; }
 .footer { margin-top: 24px; }
 .blocked { padding-top: 16px; }
 @media (max-width: 360px) { .habits-page { padding-left: 16px; padding-right: 16px; } .goal-overview { padding: 16px; } .rings-layout { gap: 12px; } .goal-rings { width: 112px; height: 112px; } .ring-label { gap: 4px; } }

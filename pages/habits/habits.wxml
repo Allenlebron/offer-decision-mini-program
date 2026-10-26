@@ -7,7 +7,7 @@
     <button class="tab {{tab === 'history' ? 'selected' : ''}}" data-tab="history" bindtap="switchTab" aria-pressed="{{tab === 'history'}}">回顾</button>
     <button class="tab {{tab === 'settings' ? 'selected' : ''}}" data-tab="settings" bindtap="switchTab" aria-pressed="{{tab === 'settings'}}">我的节奏</button>
   </view>
-  <view wx:if="{{error}}" class="feedback error" role="alert">{{error}}</view>
+  <view wx:if="{{error && !errorField}}" class="feedback error" role="alert">{{error}}</view>
   <view wx:elif="{{notice}}" class="feedback feedback-{{feedbackKind}}" role="status" aria-live="polite">{{notice}}</view>
   <view wx:if="{{status !== 'ready'}}" class="blocked">
     <view class="section-title">{{status === 'corrupt' ? '记录暂时无法读取' : '本机存储暂不可用'}}</view>
@@ -34,7 +34,8 @@
         <view class="water-foot"><picker mode="selector" range="{{cups}}" value="{{cupIndex}}" bindchange="chooseCup"><view class="cup-choice" aria-role="button" aria-label="设置常用杯容量，当前{{cup}}毫升">常用杯 {{cup}} ml <text aria-hidden="true">⌄</text></view></picker><button class="text-button" data-key="water" bindtap="toggleDetail" aria-expanded="{{details.water}}">{{details.water ? '收起' : '调整 / 补记'}}</button></view>
         <view wx:if="{{details.water}}" class="habit-editor">
           <view class="quick-water"><button data-amount="150" bindtap="addWater">+150 ml</button><button data-amount="250" bindtap="addWater">+250 ml</button><button data-amount="500" bindtap="addWater">+500 ml</button></view>
-          <view class="input-action"><input type="number" value="{{waterInput}}" data-key="waterInput" bindinput="input" placeholder="其他容量（ml）" aria-label="其他饮水容量，毫升" maxlength="4" /><button class="small-action" bindtap="addWater">记录</button></view>
+          <view class="input-action"><input type="number" value="{{waterInput}}" data-key="waterInput" bindinput="input" placeholder="其他容量（ml）" aria-label="其他饮水容量，毫升" aria-invalid="{{errorField === 'water'}}" aria-describedby="water-error" maxlength="4" /><button class="small-action" bindtap="addWater">记录</button></view>
+          <view wx:if="{{error && errorField === 'water'}}" id="water-error" class="feedback error field-error" role="alert">{{error}}</view>
           <view class="water-foot"><text class="muted">{{day.water.length}} 杯已记录</text><button class="text-button" disabled="{{!day.water.length}}" bindtap="undoWater">撤销一杯</button></view>
         </view>
       </view>
@@ -47,7 +48,8 @@
         <view wx:if="{{details.exercise}}" id="exercise-editor" class="habit-editor">
           <view wx:if="{{editExerciseIndex >= 0}}" class="exercise-edit-status"><text>修改第 {{editExerciseIndex + 1}} 条运动记录</text><button class="text-button" bindtap="cancelExerciseEdit">取消修改</button></view>
           <picker mode="selector" range="{{types}}" value="{{typeIndex}}" bindchange="chooseType"><view class="picker-control" aria-role="button" aria-label="选择运动类型">{{types[typeIndex]}}<text class="muted">更换⌄</text></view></picker>
-          <view class="input-action"><input type="number" value="{{minutesInput}}" data-key="minutesInput" bindinput="input" placeholder="运动了几分钟" aria-label="运动时长，分钟" maxlength="3" /><button class="small-action" bindtap="addExercise">{{editExerciseIndex >= 0 ? '保存' : '记录'}}</button></view>
+          <view class="input-action"><input type="number" value="{{minutesInput}}" data-key="minutesInput" bindinput="input" placeholder="运动了几分钟" aria-label="运动时长，分钟" aria-invalid="{{errorField === 'exercise'}}" aria-describedby="exercise-error" maxlength="3" /><button class="small-action" bindtap="addExercise">{{editExerciseIndex >= 0 ? '保存' : '记录'}}</button></view>
+          <view wx:if="{{error && errorField === 'exercise'}}" id="exercise-error" class="feedback error field-error" role="alert">{{error}}</view>
           <view wx:for="{{day.exercise}}" wx:key="index" class="exercise-row"><text class="exercise-record">{{item.type}} · {{item.minutes}} 分钟</text><view class="exercise-row-actions"><button class="text-button" data-index="{{index}}" bindtap="editExercise" disabled="{{editExerciseIndex >= 0}}" aria-label="修改第{{index + 1}}条{{item.type}}{{item.minutes}}分钟记录">修改</button><button class="text-button" data-index="{{index}}" bindtap="removeExercise" disabled="{{editExerciseIndex >= 0}}" aria-label="删除第{{index + 1}}条{{item.type}}{{item.minutes}}分钟记录">删除</button></view></view>
         </view>
       </view>
@@ -58,7 +60,8 @@
         <button class="habit-action sleep-action" data-key="sleep" bindtap="toggleDetail" aria-expanded="{{details.sleep}}">{{details.sleep ? '收起' : day.sleep !== null ? '查看 / 更新睡眠' : '记下昨晚睡眠'}}</button>
         <view wx:if="{{details.sleep}}" class="habit-editor">
           <text class="habit-hint">归到醒来的日期；感受可选，不作健康评价。</text>
-          <view class="input-action"><input type="digit" value="{{sleepInput}}" data-key="sleepInput" bindinput="input" placeholder="实际睡了几小时" aria-label="实际睡眠时长，小时" maxlength="5" /><button class="small-action" bindtap="saveSleep">保存</button></view>
+          <view class="input-action"><input type="digit" value="{{sleepInput}}" data-key="sleepInput" bindinput="input" placeholder="实际睡了几小时" aria-label="实际睡眠时长，小时" aria-invalid="{{errorField === 'sleep'}}" aria-describedby="sleep-error" maxlength="5" /><button class="small-action" bindtap="saveSleep">保存</button></view>
+          <view wx:if="{{error && errorField === 'sleep'}}" id="sleep-error" class="feedback error field-error" role="alert">{{error}}</view>
           <picker mode="selector" range="{{feelings}}" value="{{feelingIndex}}" bindchange="chooseFeeling"><view class="feeling-choice" aria-role="button" aria-label="醒来后的感受，{{feelings[feelingIndex]}}"><text>醒来后的感受</text><text>{{feelings[feelingIndex]}} ⌄</text></view></picker>
           <button wx:if="{{day.sleep !== null}}" class="text-button" bindtap="removeSleep">删除睡眠记录</button>
         </view>
