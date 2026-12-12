@@ -1,4 +1,10 @@
 const HABITS_KEY = "life-habits-v1";
+let clearRevision = 0;
+function clearRecords() {
+  wx.removeStorageSync(HABITS_KEY);
+  clearRevision++;
+}
+const recordsRevision = () => clearRevision;
 const TYPES = ["力量训练", "篮球", "游泳", "步行", "跑步", "骑行", "其他运动"];
 const FEELINGS = ["暂不填写", "精神不错", "一般", "有点疲惫"];
 const CUPS = [150, 250, 350, 500, 750, 1000];
@@ -10,7 +16,7 @@ function dateKey(date = new Date()) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 function validDate(key) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
+  if (typeof key !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
   const [year, month, day] = key.split("-").map(Number);
   return year >= 2000 && year <= 2100 && dateKey(new Date(year, month - 1, day, 12)) === key;
 }
@@ -26,6 +32,18 @@ function monday(key) {
 function dayData(state, key) {
   return state.days[key] || { water: [], sleep: null, exercise: [] };
 }
+// Persist hours as before, but never ask a user to convert fractional hours.
+function sleepParts(hours) {
+  const total = Math.round(hours * 60);
+  return [Math.floor(total / 60), total % 60];
+}
+function sleepDuration(hours, compact = false) {
+  if (hours === null) return "—";
+  const [h, m] = sleepParts(hours);
+  const hourText = h ? h + (compact ? "时" : "小时") : "";
+  const minuteText = m ? m + (compact ? "分" : "分钟") : "";
+  return hourText + minuteText || "0分钟";
+}
 function numberIn(value, min, max, integer = false) {
   return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max && (!integer || Number.isInteger(value));
 }
@@ -39,6 +57,8 @@ function validState(state) {
   return Object.entries(state.days).every(([key, day]) => validDate(key) && day &&
     Array.isArray(day.water) && day.water.every((v) => numberIn(v, 1, 2000, true)) &&
     day.water.reduce((sum, v) => sum + v, 0) <= 10000 &&
+    (day.waterTimes === undefined || (Array.isArray(day.waterTimes) && day.waterTimes.length === day.water.length &&
+      day.waterTimes.every(time => time === null || (typeof time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(time))))) &&
     (day.sleep === null || numberIn(day.sleep, 0.1, 24)) &&
     (day.feeling === undefined || (day.sleep !== null && FEELINGS.slice(1).includes(day.feeling))) &&
     (day.plan === undefined || ["train", "rest"].includes(day.plan)) &&
@@ -49,8 +69,19 @@ function readHabits() {
   try {
     const value = wx.getStorageSync(HABITS_KEY);
     if (value === undefined || value === null || value === "") return { state: empty(), status: "ready" };
-    if (!validState(value)) return { state: null, status: "corrupt" };
-    return { state: copy(value), status: "ready" };
+    let state = value;
+    // Older builds can change the numeric list without changing its optional time metadata.
+    if (state?.version === 1 && state.days && typeof state.days === "object") {
+      for (const [key, day] of Object.entries(value.days)) {
+        if (Array.isArray(day?.waterTimes) && Array.isArray(day.water) && day.waterTimes.length !== day.water.length) {
+          if (state === value) state = { ...value, days: { ...value.days } };
+          state.days[key] = { ...day };
+          delete state.days[key].waterTimes;
+        }
+      }
+    }
+    if (!validState(state)) return { state: null, status: "corrupt" };
+    return { state: copy(state), status: "ready" };
   } catch (_error) { return { state: null, status: "unavailable" }; }
 }
 function saveHabits(state) {
@@ -62,16 +93,36 @@ function parseNumber(value, min, max, integer = false) {
   const number = Number(value);
   return numberIn(number, min, max, integer) ? number : null;
 }
-function updateDay(state, key, action, value, today = dateKey()) {
+function updateDay(state, key, action, value, today = dateKey(), now = new Date()) {
   if (!validDate(key) || key > today) throw new Error("请选择今天或以前的日期");
   const next = copy(state);
   const day = copy(dayData(next, key));
-  if (action === "water") {
-    if (!numberIn(value, 1, 2000, true)) throw new Error("每次饮水请填 1–2000 ml 的整数");
-    if (day.water.reduce((sum, v) => sum + v, 0) + value > 10000) throw new Error("当天记录已超过 10000 ml，请核对是否重复记录");
-    day.water.push(value);
-  } else if (action === "undoWater") day.water.pop();
-  else if (action === "sleep") {
+  if (action === "water" || action === "editWater") {
+    const editing = action === "editWater";
+    const amount = editing ? value?.amount : value;
+    const index = editing ? value?.index : day.water.length;
+    if (editing && !numberIn(index, 0, day.water.length - 1, true)) throw new Error("这杯水已不存在，请重新选择。");
+    if (!numberIn(amount, 1, 2000, true)) throw new Error("每次饮水请填 1–2000 ml 的整数");
+    if (day.water.reduce((sum, v) => sum + v, 0) - (day.water[index] || 0) + amount > 10000) throw new Error("当天记录已超过 10000 ml，请核对是否重复记录");
+    if (!editing) {
+      // Keep numeric cups readable by old clients. Never infer a time for backfills or legacy cups.
+      const time = key === dateKey(now) ? `${pad(now.getHours())}:${pad(now.getMinutes())}` : null;
+      if (time || day.waterTimes) {
+        if (!day.waterTimes) day.waterTimes = Array(day.water.length).fill(null);
+        day.waterTimes.push(time);
+      }
+    }
+    day.water[index] = amount;
+  } else if (action === "undoWater" || action === "removeWater") {
+    if (!day.water.length) throw new Error("这天没有可撤销的饮水记录。");
+    const index = action === "undoWater" ? day.water.length - 1 : value;
+    if (!numberIn(index, 0, day.water.length - 1, true)) throw new Error("这杯水已不存在，请重新选择。");
+    day.water.splice(index, 1);
+    if (day.waterTimes) {
+      day.waterTimes.splice(index, 1);
+      if (!day.waterTimes.some(Boolean)) delete day.waterTimes;
+    }
+  } else if (action === "sleep") {
     const hours = value && typeof value === "object" ? value.hours : value;
     if (hours !== null && !numberIn(hours, 0.1, 24)) throw new Error("睡眠时长请填 0.1–24 小时");
     if (value && typeof value === "object" && !FEELINGS.includes(value.feeling)) throw new Error("请选择醒来后的感受");
@@ -99,10 +150,21 @@ function updateDay(state, key, action, value, today = dateKey()) {
   else next.days[key] = day;
   return next;
 }
+function recentExercises(state, key) {
+  const recent = [];
+  for (let offset = 0; offset < 30 && recent.length < 2; offset++) {
+    const { exercise } = dayData(state, shiftDate(key, -offset));
+    for (let i = exercise.length - 1; i >= 0 && recent.length < 2; i--) {
+      const { type, minutes } = exercise[i];
+      if (!recent.some(item => item.type === type)) recent.push({ type, minutes });
+    }
+  }
+  return recent;
+}
 function summary(state, key) {
   const day = dayData(state, key);
   return { date: key, label: key.slice(5).replace("-", "/"), water: day.water.reduce((sum, v) => sum + v, 0),
-    sleep: day.sleep, sleepText: day.sleep === null ? "—" : String(day.sleep),
+    sleep: day.sleep, sleepText: sleepDuration(day.sleep), sleepShort: sleepDuration(day.sleep, true),
     minutes: day.exercise.reduce((sum, v) => sum + v.minutes, 0),
     recorded: Boolean(day.water.length || day.sleep !== null || day.exercise.length) };
 }
@@ -111,10 +173,12 @@ function weekSummary(state, key) {
   const rows = Array.from({ length: 7 }, (_, i) => dayData(state, shiftDate(start, i)));
   const exercise = rows.flatMap((day) => day.exercise);
   const sleeps = rows.filter((day) => day.sleep !== null);
+  const average = sleeps.length ? sleeps.reduce((sum, day) => sum + day.sleep, 0) / sleeps.length : null;
   return { start, end: shiftDate(start, 6), strength: exercise.filter((v) => v.type === TYPES[0]).length,
     strengthDays: rows.filter((day) => day.exercise.some((v) => v.type === TYPES[0])).length,
     minutes: exercise.reduce((sum, v) => sum + v.minutes, 0),
-    sleepDays: sleeps.length, sleepAverage: sleeps.length ? (sleeps.reduce((sum, day) => sum + day.sleep, 0) / sleeps.length).toFixed(1) : "—",
+    sleepDays: sleeps.length, sleepAverage: average === null ? "—" : average.toFixed(1),
+    sleepAverageText: sleepDuration(average), sleepAverageShort: sleepDuration(average, true),
     waterDays: rows.filter((day) => day.water.length).length };
 }
 
@@ -128,9 +192,12 @@ function goalProgress(state, key) {
   ].map((item) => {
     const goal = (item.id === "strength" ? state.goals.strengthDays : state.goals[item.id]) || 0;
     const percent = goal ? Math.min(100, (item.value || 0) / goal * 100) : 0;
-    return { ...item, goal, percent,
-      valueText: `${item.value === null ? '—' : item.value}${goal ? ' / ' + goal : ''} ${item.unit}`,
-      status: !goal ? "未设目标" : item.value === null ? "未记录" : percent >= 100 ? "已达目标" : `${Math.round(percent)}%`,
+    const sleep = item.id === "sleep";
+    const displayValue = sleep ? sleepDuration(item.value, true) : item.value;
+    const displayTarget = sleep ? (goal ? " / " + sleepDuration(goal, true) : "") : `${goal ? " / " + goal : ""} ${item.unit}`;
+    return { ...item, goal, percent, displayValue, displayTarget,
+      valueText: `${displayValue}${displayTarget}`,
+      status: !goal ? "未设目标" : item.value === null ? "未记录" : percent >= 100 ? "已达目标" : `${Math.min(99, Math.round(percent))}%`,
     };
   });
 }
@@ -145,10 +212,10 @@ function weeklyJournal(state, key) {
   const days = Array.from({ length: 7 }, (_, i) => summary(state, shiftDate(week.start, i)));
   const facts = [];
   if (week.strengthDays) facts.push(`记录了 ${week.strengthDays} 天力量训练，共 ${week.strength} 次。`);
-  if (week.sleepDays) facts.push(`写下了 ${week.sleepDays} 天睡眠，已记录均值 ${week.sleepAverage} 小时。`);
+  if (week.sleepDays) facts.push(`写下了 ${week.sleepDays} 天睡眠，平均 ${week.sleepAverageText}。`);
   if (week.waterDays) facts.push(`有 ${week.waterDays} 天，记下了喝水这件小事。`);
   if (week.minutes) facts.push(`运动记录累计 ${week.minutes} 分钟。`);
   return { ...week, facts, recordedDays: days.filter((day) => day.recorded).length };
 }
 
-module.exports = { HABITS_KEY, TYPES, FEELINGS, CUPS, empty, dateKey, validDate, shiftDate, monday, dayData, validState, readHabits, saveHabits, parseNumber, updateDay, summary, weekSummary, goalProgress, dailyAchievement, weeklyJournal };
+module.exports = { HABITS_KEY, TYPES, FEELINGS, CUPS, empty, dateKey, validDate, shiftDate, monday, dayData, sleepParts, sleepDuration, validState, readHabits, saveHabits, clearRecords, recordsRevision, parseNumber, updateDay, recentExercises, summary, weekSummary, goalProgress, dailyAchievement, weeklyJournal };

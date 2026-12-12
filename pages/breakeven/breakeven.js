@@ -15,8 +15,19 @@ function shortJobTitle(job) {
   }[job.id] || job.title;
 }
 
-function formatMinimum(value) {
-  return (Math.ceil(value * 10) / 10).toFixed(1);
+// Native sliders operate on integer ticks. Keep the original hundredths if
+// present; otherwise use tenths for both the stated threshold and the slider.
+function tickScale(value) {
+  return Math.round(value * 100) % 10 ? 100 : 10;
+}
+
+function minimumTicks(delta, scale) {
+  const ticks = delta * scale;
+  return Math.max(1, Math.ceil(ticks - 1e-8));
+}
+
+function tickText(ticks, scale) {
+  return (ticks / scale).toFixed(scale === 100 ? 2 : 1);
 }
 
 function buildScenario(leftJob, rightJob, index) {
@@ -30,11 +41,15 @@ function buildScenario(leftJob, rightJob, index) {
   const challengerJob = rawJobs.find((job) => job.id === challenger.id);
   const originalBonus = toNumber(challengerJob.guaranteedBonusMonths);
   const originalWeeklyHours = toNumber(challengerJob.weeklyHours);
-  const targetBonus = originalBonus + extraBonusMonths;
-  const targetWeeklyHours =
-    weeklyHoursReduction === null
-      ? null
-      : Math.max(0, originalWeeklyHours - weeklyHoursReduction);
+  const bonusScale = tickScale(originalBonus);
+  const hoursScale = tickScale(originalWeeklyHours);
+  const extraTicks = minimumTicks(extraBonusMonths, bonusScale);
+  const reductionTicks = weeklyHoursReduction === null ? null : minimumTicks(weeklyHoursReduction, hoursScale);
+  const originalBonusTicks = Math.round(originalBonus * bonusScale);
+  const originalHoursTicks = Math.round(originalWeeklyHours * hoursScale);
+  const targetBonusTicks = originalBonusTicks + extraTicks;
+  const targetHoursTicks = reductionTicks === null ? null : originalHoursTicks - reductionTicks;
+  const canReduceHours = targetHoursTicks !== null && targetHoursTicks >= hoursScale;
 
   return {
     id: `${leftJob.id}-${rightJob.id}`,
@@ -43,25 +58,20 @@ function buildScenario(leftJob, rightJob, index) {
     title: `${challenger.title} 要追平 ${winner.title}`,
     winner,
     challengerJob: { ...challengerJob },
-    extraBonusText: `+${formatMinimum(extraBonusMonths)}个月`,
-    canReduceHours: weeklyHoursReduction !== null,
-    hoursReductionText:
-      weeklyHoursReduction === null
-        ? "仅靠工时无法追平"
-        : `−${formatMinimum(weeklyHoursReduction)}小时`,
-    originalBonus,
-    originalWeeklyHours,
+    extraBonusText: `+${tickText(extraTicks, bonusScale)}个月`,
+    canReduceHours,
+    hoursReductionText: canReduceHours ? `−${tickText(reductionTicks, hoursScale)}小时` : "仅靠工时无法追平",
+    bonusScale, hoursScale, originalBonusTicks, originalHoursTicks, targetBonusTicks, targetHoursTicks,
     bonusMin: 0,
-    bonusMax: Math.max(6, Math.ceil(targetBonus + 1)),
-    hoursMin:
-      targetWeeklyHours === null
-        ? Math.max(1, Math.floor(originalWeeklyHours - 20))
-        : Math.max(1, Math.floor(targetWeeklyHours - 5)),
-    hoursMax: Math.max(60, Math.ceil(originalWeeklyHours + 5)),
+    bonusMax: Math.max(6, Math.ceil(targetBonusTicks / bonusScale + 1)),
+    hoursMin: canReduceHours ? Math.max(1, Math.floor(targetHoursTicks / hoursScale - 5)) : 1,
+    hoursMax: Math.min(168, Math.max(60, Math.ceil(originalWeeklyHours + 5))),
   };
 }
 
-function evaluateScenario(scenario, bonusValue, weeklyHoursValue) {
+function evaluateScenario(scenario, bonusTicks, hoursTicks) {
+  const bonusValue = bonusTicks / scenario.bonusScale;
+  const weeklyHoursValue = hoursTicks / scenario.hoursScale;
   const simulatedJob = {
     ...scenario.challengerJob,
     guaranteedBonusMonths: String(bonusValue),
@@ -72,6 +82,9 @@ function evaluateScenario(scenario, bonusValue, weeklyHoursValue) {
   const caughtUp = delta <= 0.01;
 
   return {
+    bonusTicks, hoursTicks,
+    draftBonusText: tickText(bonusTicks, scenario.bonusScale),
+    draftWeeklyHoursText: tickText(hoursTicks, scenario.hoursScale),
     caughtUp,
     statusText: caughtUp ? "已经追平" : "还未追平",
     statusDelta: caughtUp ? "当前假设已达到目标" : `差 ¥${Math.ceil(delta)}/时`,
@@ -84,9 +97,9 @@ Page({
     scenarios: [],
     activeScenarioIndex: 0,
     activeScenario: null,
-    draftBonusValue: 0,
+    bonusTicks: 0,
     draftBonusText: "0.0",
-    draftWeeklyHours: 0,
+    hoursTicks: 0,
     draftWeeklyHoursText: "0.0",
     statusText: "",
     statusDelta: "",
@@ -144,8 +157,8 @@ Page({
     if (!activeScenario) return;
     const evaluation = evaluateScenario(
       activeScenario,
-      activeScenario.originalBonus,
-      activeScenario.originalWeeklyHours,
+      activeScenario.originalBonusTicks,
+      activeScenario.originalHoursTicks,
     );
 
     this.setData({
@@ -155,10 +168,6 @@ Page({
         ...scenario,
         selected: scenarioIndex === index,
       })),
-      draftBonusValue: activeScenario.originalBonus,
-      draftBonusText: activeScenario.originalBonus.toFixed(1),
-      draftWeeklyHours: activeScenario.originalWeeklyHours,
-      draftWeeklyHoursText: activeScenario.originalWeeklyHours.toFixed(1),
       ...evaluation,
     });
   },
@@ -169,32 +178,25 @@ Page({
     this.syncScenario(index);
   },
 
+  applyTarget(event) {
+    const scenario = this.data.activeScenario;
+    const target = event.currentTarget.dataset.target;
+    if (target === "bonus") this.setData(evaluateScenario(scenario, scenario.targetBonusTicks, scenario.originalHoursTicks));
+    if (target === "hours" && scenario.canReduceHours) this.setData(evaluateScenario(scenario, scenario.originalBonusTicks, scenario.targetHoursTicks));
+  },
+
   changeBonus(event) {
     const value = Number(event.detail.value);
-    const evaluation = evaluateScenario(
-      this.data.activeScenario,
-      value,
-      this.data.draftWeeklyHours,
-    );
-    this.setData({
-      draftBonusValue: value,
-      draftBonusText: value.toFixed(1),
-      ...evaluation,
-    });
+    const scenario = this.data.activeScenario;
+    if (!Number.isInteger(value) || value < 0 || value > scenario.bonusMax * scenario.bonusScale) return;
+    this.setData(evaluateScenario(scenario, value, this.data.hoursTicks));
   },
 
   changeWeeklyHours(event) {
     const value = Number(event.detail.value);
-    const evaluation = evaluateScenario(
-      this.data.activeScenario,
-      this.data.draftBonusValue,
-      value,
-    );
-    this.setData({
-      draftWeeklyHours: value,
-      draftWeeklyHoursText: value.toFixed(1),
-      ...evaluation,
-    });
+    const scenario = this.data.activeScenario;
+    if (!Number.isInteger(value) || value < scenario.hoursMin * scenario.hoursScale || value > scenario.hoursMax * scenario.hoursScale) return;
+    this.setData(evaluateScenario(scenario, this.data.bonusTicks, value));
   },
 
   resetScenario() {

@@ -87,6 +87,59 @@ function loadPage(relativePath, wx, currentPages = []) {
   return page;
 }
 
+test("weekly hour ticks reach the stated threshold and one-tap trials reset the other variable", () => {
+  const h = createWxHarness();
+  const calculator = loadPage("../pages/calculator/calculator.js", h.wx);
+  calculator.onLoad(); calculator.fillExample(); calculator.calculate();
+  const original = structuredClone(h.storage.get(RESULT_KEY));
+  const page = loadPage("../pages/breakeven/breakeven.js", h.wx);
+  page.onLoad(); page.switchScenario({ currentTarget: { dataset: { index: 1 } } });
+  assert.equal(page.data.activeScenario.hoursReductionText, "−13.4小时");
+  assert.equal(page.data.activeScenario.hoursScale, 10);
+  page.changeWeeklyHours({ detail: { value: 317 } });
+  assert.equal(page.data.draftWeeklyHoursText, "31.7");
+  assert.equal(page.data.caughtUp, false);
+  page.changeWeeklyHours({ detail: { value: 316 } });
+  assert.equal(page.data.draftWeeklyHoursText, "31.6");
+  assert.equal(page.data.caughtUp, true);
+  for (const scenario of page.data.scenarios) {
+    page.syncScenario(scenario.index);
+    page.applyTarget({ currentTarget: { dataset: { target: "bonus" } } });
+    assert.equal(page.data.caughtUp, true);
+    assert.equal(page.data.hoursTicks, scenario.originalHoursTicks);
+    page.applyTarget({ currentTarget: { dataset: { target: "hours" } } });
+    assert.equal(page.data.caughtUp, true);
+    assert.equal(page.data.bonusTicks, scenario.originalBonusTicks);
+    assert.equal(page.data.hoursTicks, scenario.targetHoursTicks);
+    page.resetScenario(); assert.equal(page.data.caughtUp, false);
+  }
+  assert.deepEqual(h.storage.get(RESULT_KEY), original);
+  assert.deepEqual(h.storage.get(DRAFT_KEY), original.jobs);
+});
+
+test("break-even trials preserve hundredths and avoid infeasible sub-hour weekly targets", () => {
+  const { cloneJobs, EXAMPLE_JOBS } = require("../utils/offer-data");
+  const { saveOfferResult } = require("../utils/offer-session");
+  const h = createWxHarness();
+  const page = loadPage("../pages/breakeven/breakeven.js", h.wx);
+  const jobs = cloneJobs(EXAMPLE_JOBS.slice(0, 2));
+  jobs[1].weeklyHours = "55.25"; jobs[1].guaranteedBonusMonths = "0.35";
+  saveOfferResult(jobs, false); page.onLoad();
+  assert.equal(page.data.draftWeeklyHoursText, "55.25");
+  assert.equal(page.data.draftBonusText, "0.35");
+  for (const target of ["bonus", "hours"]) {
+    page.applyTarget({ currentTarget: { dataset: { target } } });
+    assert.equal(page.data.caughtUp, true);
+  }
+  page.resetScenario();
+  assert.equal(page.data.hoursTicks, 5525); assert.equal(page.data.bonusTicks, 35);
+  jobs[1].monthlySalary = "1"; jobs[1].housingFundBase = ""; jobs[1].commuteMinutes = "0";
+  saveOfferResult(jobs, false); page.onShow();
+  assert.equal(page.data.activeScenario.canReduceHours, false);
+  page.applyTarget({ currentTarget: { dataset: { target: "hours" } } });
+  assert.equal(page.data.hoursTicks, 5525);
+});
+
 test("runs the real calculator and result page flow", () => {
   const harness = createWxHarness();
   const calculator = loadPage(
@@ -166,12 +219,13 @@ test("runs the real calculator and result page flow", () => {
   assert.equal(breakEven.data.activeScenario.hoursReductionText, "−18.6小时");
   assert.equal(breakEven.data.activeScenario.canReduceHours, true);
 
-  breakEven.changeBonus({ detail: { value: 5.8 } });
+  breakEven.changeBonus({ detail: { value: 58 } });
+  assert.equal(breakEven.data.draftBonusText, "5.8");
   assert.equal(breakEven.data.caughtUp, true);
   assert.equal(breakEven.data.statusText, "已经追平");
   assert.equal(harness.storage.get(RESULT_KEY).jobs[1].guaranteedBonusMonths, "0");
   breakEven.resetScenario();
-  assert.equal(breakEven.data.draftBonusValue, 0);
+  assert.equal(breakEven.data.bonusTicks, 0);
 
   const share = result.onShareAppMessage();
   assert.equal(share.title, "这次跳槽，真的涨薪了吗？");
@@ -377,6 +431,43 @@ test("offer share titles and queries never expose a customized result", () => {
   assert.doesNotMatch(JSON.stringify(result.onShareTimeline()), /PRIVATE_NAME|1234567/);
 });
 
+test("temporary Offer calculations and simulations leave unreadable local draft, metadata and result intact", () => {
+  const { EXAMPLE_JOBS, cloneJobs } = require("../utils/offer-data");
+  const { OFFER_META_KEY } = require("../utils/storage");
+  const { loadOfferResult } = require("../utils/offer-session");
+  const h = createWxHarness();
+  const jobs = cloneJobs(EXAMPLE_JOBS);
+  jobs[0].monthlySalary = "21111";
+  h.storage.set(DRAFT_KEY, jobs);
+  h.storage.set(OFFER_META_KEY, { example: false });
+  h.storage.set(RESULT_KEY, { jobs, example: false });
+  const before = structuredClone(h.storage);
+  const read = h.wx.getStorageSync;
+  h.wx.getStorageSync = key => {
+    if (key === OFFER_META_KEY) throw new Error("read failed");
+    return read(key);
+  };
+  const calculator = loadPage("../pages/calculator/calculator.js", h.wx);
+  calculator.onLoad();
+  h.wx.getStorageSync = read;
+  calculator.fillExample(); calculator.calculate();
+  assert.match(calculator.data.storageNotice, /试算/);
+  assert.equal(loadOfferResult().jobs[0].monthlySalary, "25000");
+  assert.equal(loadOfferResult().saved, false);
+  const simulation = loadPage("../pages/breakeven/breakeven.js", h.wx);
+  simulation.onLoad(); assert.equal(simulation.data.empty, false);
+  calculator.retryRead();
+  assert.equal(calculator.data.draftBlocked, true);
+  assert.equal(calculator.data.jobs[0].monthlySalary, "25000");
+  for (const key of before.keys()) assert.deepEqual(h.storage.get(key), before.get(key));
+  h.modalResponses.push({ confirm: true }); calculator.retryRead();
+  assert.equal(calculator.data.jobs[0].monthlySalary, "21111");
+  assert.equal(loadOfferResult().jobs[0].monthlySalary, "21111");
+  calculator.onInput({ currentTarget: { dataset: { jobId: "current", key: "monthlySalary" } }, detail: { value: "28000" } });
+  assert.equal(h.storage.get(DRAFT_KEY)[0].monthlySalary, "28000");
+  assert.equal(loadOfferResult(), null);
+});
+
 test("corrupt offer draft is reported, not silently removed", () => {
   const harness = createWxHarness();
   harness.storage.set(DRAFT_KEY, { unsupported: true });
@@ -385,6 +476,9 @@ test("corrupt offer draft is reported, not silently removed", () => {
   assert.deepEqual(harness.storage.get(DRAFT_KEY), { unsupported: true });
   assert.ok(harness.calls.toasts.some((toast) => /无法恢复/.test(toast.title)));
   assert.equal(calculator.data.jobs[0].monthlySalary, "");
+  calculator.fillExample(); calculator.calculate(); calculator.onUnload();
+  assert.deepEqual(harness.storage.get(DRAFT_KEY), { unsupported: true });
+  assert.equal(require("../utils/offer-session").loadOfferResult(), null);
 });
 
 test("confirmed clear-all removes the three scenarios and runtime offer fallback", () => {

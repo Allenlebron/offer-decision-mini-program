@@ -22,16 +22,20 @@
 
       <view wx:if="{{activeScenario}}" class="target-card">
         <view class="target-card-title" role="heading" aria-level="1">{{activeScenario.title}}</view>
-        <text class="page-description">其他条件不变，按综合时薪试算。</text>
+        <text class="page-description">点数值试算综合时薪，其他条件恢复原值。</text>
         <view class="target-grid {{activeScenario.extraBonusText.length > 9 || !activeScenario.canReduceHours ? 'target-stacked' : ''}}">
-          <view class="target-cell">
+          <button class="target-cell" data-target="bonus" bindtap="applyTarget" hover-class="reset-button-active" aria-label="试算保证奖金增加 {{activeScenario.extraBonusText}}，工时恢复原值">
             <text class="target-label">保证奖金至少增加</text>
             <text class="target-value mono-data {{activeScenario.extraBonusText.length > 9 ? 'target-long' : ''}}">{{activeScenario.extraBonusText}}</text>
-          </view>
+          </button>
           <view wx:if="{{activeScenario.canReduceHours}}" class="target-or">或</view>
-          <view class="target-cell">
-            <text class="target-label">{{activeScenario.canReduceHours ? '每周工时至少减少' : '每周工时'}}</text>
-            <text class="target-value mono-data {{!activeScenario.canReduceHours ? 'target-long' : ''}}">{{activeScenario.hoursReductionText}}</text>
+          <button wx:if="{{activeScenario.canReduceHours}}" class="target-cell" data-target="hours" bindtap="applyTarget" hover-class="reset-button-active" aria-label="试算每周工时减少 {{activeScenario.hoursReductionText}}，奖金恢复原值">
+            <text class="target-label">每周工时至少减少</text>
+            <text class="target-value mono-data">{{activeScenario.hoursReductionText}}</text>
+          </button>
+          <view wx:else class="target-cell">
+            <text class="target-label">每周工时</text>
+            <text class="target-value target-long">{{activeScenario.hoursReductionText}}</text>
           </view>
         </view>
       </view>
@@ -49,16 +53,16 @@
             </view>
             <slider
               min="{{activeScenario.bonusMin}}"
-              max="{{activeScenario.bonusMax}}"
-              step="0.1"
-              value="{{draftBonusValue}}"
+              max="{{activeScenario.bonusMax * activeScenario.bonusScale}}"
+              step="1"
+              value="{{bonusTicks}}"
               activeColor="#006D66"
               backgroundColor="#D4E5E1"
               block-color="#FFFFFF"
               block-size="24"
               bindchanging="changeBonus"
               bindchange="changeBonus"
-              aria-label="调整保证奖金月数"
+              aria-label="调整保证奖金，当前 {{draftBonusText}} 个月"
             />
             <view class="slider-range mono-data">
               <text>{{activeScenario.bonusMin}}个月</text>
@@ -72,17 +76,17 @@
               <text class="slider-value mono-data">{{draftWeeklyHoursText}}小时/周</text>
             </view>
             <slider
-              min="{{activeScenario.hoursMin}}"
-              max="{{activeScenario.hoursMax}}"
-              step="0.5"
-              value="{{draftWeeklyHours}}"
+              min="{{activeScenario.hoursMin * activeScenario.hoursScale}}"
+              max="{{activeScenario.hoursMax * activeScenario.hoursScale}}"
+              step="1"
+              value="{{hoursTicks}}"
               activeColor="#006D66"
               backgroundColor="#D4E5E1"
               block-color="#FFFFFF"
               block-size="24"
               bindchanging="changeWeeklyHours"
               bindchange="changeWeeklyHours"
-              aria-label="调整每周实际工作小时"
+              aria-label="调整每周实际工作时间，当前 {{draftWeeklyHoursText}} 小时"
             />
             <view class="slider-range mono-data">
               <text>{{activeScenario.hoursMin}}小时</text>

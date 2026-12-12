@@ -70,6 +70,7 @@
   flex: 1 1 0;
   text-align: center;
 }
+.breakeven-page button.target-cell { flex-direction: column; min-height: 52px; max-width: none; }
 .target-label, .target-value { display: block; }
 .target-label { font-size: 13px; color: var(--text-primary); }
 .target-value {
@@ -93,7 +94,8 @@
   padding: 16px;
   gap: 10px;
 }
-.target-stacked .target-cell {
+.target-stacked .target-cell, .breakeven-page .target-stacked button.target-cell {
+  flex-direction: row;
   flex: none;
   display: flex;
   align-items: center;

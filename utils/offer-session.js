@@ -20,7 +20,7 @@ function sameJobs(left, right) {
 
 function restoreOfferDraft() {
   const current = session();
-  if (current.draft) return { status: "ready", jobs: snapshot(current.draft), example: current.example, saved: current.draftSaved };
+  if (current.draft && !current.temporary) return { status: "ready", jobs: snapshot(current.draft), example: current.example, saved: current.draftSaved };
   try {
     const jobs = wx.getStorageSync(DRAFT_KEY);
     if (jobs === undefined || jobs === null || jobs === "") return { status: "empty" };
@@ -35,12 +35,14 @@ function restoreOfferDraft() {
   }
 }
 
-function saveOfferDraft(jobs, example) {
+function saveOfferDraft(jobs, example, temporary = false) {
   const current = session();
   current.draft = snapshot(jobs);
   current.example = Boolean(example);
   current.result = null;
   current.resultSaved = false;
+  current.temporary = temporary;
+  if (temporary) return false;
   let saved = true;
   try {
     wx.setStorageSync(DRAFT_KEY, jobs);
@@ -53,15 +55,14 @@ function saveOfferDraft(jobs, example) {
   return saved;
 }
 
-function saveOfferResult(jobs, example) {
+function saveOfferResult(jobs, example, temporary = false) {
   if (!isValidDraft(jobs) || Object.keys(validateJobs(jobs)).length) throw new Error("输入不完整");
   // Retry the draft too: a newer result with an older disk draft cannot be restored.
-  const draftSaved = saveOfferDraft(jobs, example);
+  const draftSaved = saveOfferDraft(jobs, example, temporary);
   const current = session();
   const payload = { jobs: snapshot(jobs), example: Boolean(example), calculatedAt: Date.now() };
-  current.draft = snapshot(jobs);
-  current.example = Boolean(example);
   current.result = payload;
+  if (temporary) return false;
   try {
     wx.setStorageSync(RESULT_KEY, payload);
     current.resultSaved = draftSaved;
@@ -97,4 +98,8 @@ function clearOfferSession() {
   sessions.delete(wx);
 }
 
-module.exports = { restoreOfferDraft, saveOfferDraft, saveOfferResult, loadOfferResult, clearOfferSession };
+function discardTemporaryOffer() {
+  if (sessions.get(wx)?.temporary) clearOfferSession();
+}
+
+module.exports = { restoreOfferDraft, saveOfferDraft, saveOfferResult, loadOfferResult, clearOfferSession, discardTemporaryOffer };

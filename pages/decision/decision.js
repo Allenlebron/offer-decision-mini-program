@@ -1,5 +1,5 @@
 const { SCENARIOS, EXAMPLES, isDecisionScenario, createDraft, validateDecision, validateDecisionField } = require("../../utils/decision-data");
-const { readDraft, saveDraft, clearDraft } = require("../../utils/decision-storage");
+const { readDraft, saveDraft, clearDraft, draftWarning, retryDraft } = require("../../utils/decision-storage");
 const { enableShareMenu, scenarioShare } = require("../../utils/share");
 
 Page({
@@ -8,10 +8,11 @@ Page({
     const scenario = isDecisionScenario(options.scenario) ? options.scenario : "rent";
     const definition = SCENARIOS[scenario];
     const saved = readDraft(scenario);
+    const storageNotice = draftWarning(saved.status);
     this.setData({ scenario, title: definition.title, description: definition.description, steps: definition.steps,
       values: saved.draft ? saved.draft.values : createDraft(scenario), step: saved.draft ? saved.draft.step : 0,
       isExample: Boolean(saved.draft && saved.draft.example),
-      storageNotice: saved.status === "corrupt" ? "原草稿无法恢复；填写新内容后会替换原草稿。" : saved.status === "unavailable" ? "无法读取本机草稿，可以继续填写并计算。" : "",
+      draftBlocked: Boolean(storageNotice), storageNotice,
     });
     wx.setNavigationBarTitle({ title: definition.title });
     enableShareMenu();
@@ -21,8 +22,24 @@ Page({
     this.setData({ fields: SCENARIOS[this.data.scenario].fields.filter((field) => field.step === this.data.step).map((field) => ({ ...field, value: this.data.values[field.key], error: this.data.errors[field.key] || "" })) }, callback);
   },
   persist() {
+    if (this.data.draftBlocked) return;
     const saved = saveDraft(this.data.scenario, this.data.values, this.data.isExample, this.data.step);
     this.setData({ storageNotice: saved ? "" : "本次未能保存；仍可计算，退出后可能丢失。" });
+  },
+  retryRead() {
+    if (!this.data.draftBlocked) return;
+    const saved = readDraft(this.data.scenario);
+    const hasInput = Object.values(this.data.values).some(value => value !== "");
+    retryDraft(saved, hasInput, () => {
+      this.setData({ draftBlocked: false, storageNotice: "" });
+      if (!saved.draft) {
+        if (hasInput) this.persist();
+        return;
+      }
+      const { values, step, example } = saved.draft;
+      this.setData({ values, step, isExample: example, errors: {}, generalError: "", focusKey: "" });
+      this.refreshFields();
+    });
   },
   onInput(event) {
     const key = event.currentTarget.dataset.key;
@@ -80,7 +97,7 @@ Page({
     wx.showModal({ title: "重新填写当前场景？", content: "将清除本场景草稿，其他场景不受影响。", confirmText: "重新填写", success: (result) => {
       if (!result.confirm) return;
       if (!clearDraft(this.data.scenario)) { wx.showToast({ title: "清除失败，内容已保留", icon: "none" }); return; }
-      this.setData({ values: createDraft(this.data.scenario), step: 0, isExample: false, errors: {}, generalError: "", storageNotice: "" }); this.refreshFields();
+      this.setData({ values: createDraft(this.data.scenario), step: 0, isExample: false, errors: {}, generalError: "", storageNotice: "", draftBlocked: false }); this.refreshFields();
       wx.pageScrollTo({ scrollTop: 0, duration: 0 });
     } });
   },

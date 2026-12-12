@@ -38,6 +38,54 @@ function harness() {
 }
 const input = (page, key, value) => page.onInput({ currentTarget: { dataset: { key } }, detail: { value } });
 
+test("failed reads protect all six drafts through input, example, calculation and recovery", () => {
+  for (const scenario of Object.keys(KEYS)) {
+    const h = harness();
+    saveDraft(scenario, EXAMPLES[scenario], false, 0);
+    const original = structuredClone(h.storage.get(KEYS[scenario]));
+    const read = wx.getStorageSync;
+    wx.getStorageSync = () => { throw new Error("offline"); };
+    const page = h.load("decision", { scenario });
+    page.retryRead();
+    assert.match(h.calls.toasts.at(-1), /保留当前输入/);
+    wx.getStorageSync = read;
+    input(page, page.data.fields[0].key, "3");
+    assert.deepEqual(h.storage.get(KEYS[scenario]), original);
+    h.modals.push({ confirm: true }); page.fillExample();
+    for (let i = 0; i < page.data.steps.length; i++) page.next();
+    assert.match(h.calls.navigation.at(-1), /decision-result/);
+    const result = h.load("decision-result", { scenario });
+    assert.equal(result.data.empty, false);
+    assert.match(result.data.storageNotice, /试算/);
+    assert.deepEqual(h.storage.get(KEYS[scenario]), original);
+    page.retryRead();
+    assert.equal(page.data.isExample, true);
+    assert.equal(page.data.draftBlocked, true);
+    h.modals.push({ confirm: true }); page.retryRead();
+    assert.equal(page.data.isExample, false);
+    assert.equal(page.data.draftBlocked, false);
+    assert.deepEqual(page.data.values, original.values);
+    input(page, page.data.fields[0].key, "5");
+    assert.equal(h.storage.get(KEYS[scenario]).values[page.data.fields[0].key], "5");
+  }
+});
+
+test("a retry finding empty storage saves current input, while incompatible drafts require explicit reset", () => {
+  const h = harness(); const read = wx.getStorageSync;
+  wx.getStorageSync = () => { throw new Error("unavailable"); };
+  const page = h.load("decision", { scenario: "rent" });
+  wx.getStorageSync = read;
+  input(page, "aHousing", "4200"); page.retryRead();
+  assert.equal(h.storage.get(KEYS.rent).values.aHousing, "4200");
+  h.storage.set(KEYS.budget, { schemaVersion: 999 });
+  const unsupported = h.load("decision", { scenario: "budget" });
+  unsupported.fillExample(); unsupported.retryRead(); unsupported.reset();
+  assert.deepEqual(h.storage.get(KEYS.budget), { schemaVersion: 999 });
+  h.modals.push({ confirm: true }); unsupported.reset();
+  input(unsupported, "cash", "1800");
+  assert.equal(h.storage.get(KEYS.budget).values.cash, "1800");
+});
+
 test("checks reuse the existing form, preserving latest inputs through repeated calculations and failed storage", () => {
   for (const scenario of ["rent", "budget"]) {
     const h = harness(); const form = h.load("decision", { scenario }); form.fillExample();

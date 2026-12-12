@@ -9,7 +9,7 @@ function journalView(state, date) {
   });
   const facts = [];
   if (journal.waterDays) facts.push({ label: "饮水记录", value: journal.waterDays, unit: "天" });
-  if (journal.sleepDays) facts.push({ label: "平均睡眠", note: `已记 ${journal.sleepDays} 天`, value: journal.sleepAverage, unit: "小时" });
+  if (journal.sleepDays) facts.push({ label: "平均睡眠", note: `已记 ${journal.sleepDays} 天`, value: journal.sleepAverageShort, unit: "" });
   if (journal.minutes) facts.push({ label: "运动时长", value: journal.minutes, unit: "分钟" });
   if (journal.strengthDays) facts.push({ label: "力量训练", note: `共 ${journal.strength} 次`, value: journal.strengthDays, unit: "天" });
   return { ...journal, days, rows: facts };

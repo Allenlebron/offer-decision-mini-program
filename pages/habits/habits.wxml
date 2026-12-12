@@ -23,7 +23,7 @@
             <picker mode="date" value="{{selected}}" start="2000-01-01" end="{{today}}" bindchange="chooseDate" aria-label="更换日期，当前{{selected}}，{{weekday}}">
               <view class="day-title" role="heading" aria-level="1">{{dateLabel}}<text class="weekday">{{weekday}}</text><view class="chevron" aria-hidden="true"></view></view>
             </picker>
-            <button wx:if="{{scene.historical}}" class="scene-action" bindtap="goToday">{{selectedYear}} 年 · 回到今天<view class="chevron next" aria-hidden="true"></view></button>
+            <text wx:if="{{scene.historical}}" class="backfill-date">补记 · {{selectedYear}} 年</text>
             <button wx:elif="{{dailyComplete}}" class="scene-action" bindtap="openCelebration">今日目标已达成<view class="chevron next" aria-hidden="true"></view></button>
             <button wx:else class="scene-action" bindtap="actScene">{{scene.label}}<view class="chevron next" aria-hidden="true"></view></button>
           </view>
@@ -35,14 +35,15 @@
             <view wx:for="{{rings}}" wx:key="id" class="ring-row" aria-label="{{item.label}}，{{item.id === 'strength' ? (isCurrentWeek ? '本周' : '当周') : '当天'}}，{{item.valueText}}，{{item.status}}">
               <view class="ring-dot" style="background-color: {{item.color}};"></view>
               <text class="ring-title">{{item.id === 'strength' ? (isCurrentWeek ? '本周力量' : '当周力量') : item.label}}</text>
-              <view class="ring-amount"><text wx:if="{{!item.goal}}" class="ring-unset">{{item.status}}</text><text class="ring-value">{{item.value === null ? '—' : item.value}}</text><text wx:if="{{item.goal}}" class="ring-unit"> / {{item.goal}}</text><text class="ring-unit"> {{item.unit}}</text></view>
+              <view class="ring-amount"><text wx:if="{{!item.goal}}" class="ring-unset">{{item.status}}</text><text class="ring-value {{item.id === 'sleep' ? 'ring-duration' : ''}}">{{item.displayValue}}</text><text class="ring-unit">{{item.displayTarget}}</text></view>
             </view>
           </view>
         </view>
       </view>
       <view class="section-heading log-heading">
-        <view class="section-title" role="heading" aria-level="2">{{selected === today ? '今天的记录' : '补记 · ' + selected}}</view>
-        <button class="text-button" data-tab="settings" bindtap="switchTab">{{hasTargets ? '调整目标' : '设置目标'}}<view class="chevron next" aria-hidden="true"></view></button>
+        <view class="section-title" role="heading" aria-level="2">{{selected === today ? '今天的记录' : dateLabel + '的记录'}}</view>
+        <button wx:if="{{selected !== today}}" class="text-button" bindtap="goToday">回到今天<view class="chevron next" aria-hidden="true"></view></button>
+        <button wx:else class="text-button" data-tab="settings" bindtap="switchTab">{{hasTargets ? '调整目标' : '设置目标'}}<view class="chevron next" aria-hidden="true"></view></button>
       </view>
       <view class="log-list">
       <view id="habit-water" class="habit-block">
@@ -51,31 +52,55 @@
             <image class="log-icon" src="/images/icons/water.svg" aria-hidden="true" />
             <view class="log-copy"><view class="log-name">大水<view class="chevron {{details.water ? 'up' : ''}}" aria-hidden="true"></view></view><text class="log-caption">{{day.water.length ? '已喝 ' + day.water.length + ' 杯 · 调整或撤销' : '饮水 · 调整杯量'}}</text></view>
           </button>
-          <button class="log-action water-action" bindtap="addCup" aria-label="记一杯水，{{cup}}毫升">+ {{cup}} ml</button>
+          <button class="log-action water-action" disabled="{{editWaterIndex >= 0}}" bindtap="addCup" aria-label="{{selected === today ? '今天' : '补记' + selected}}，记一杯水，{{cup}}毫升">{{selected === today ? '+' : '补记'}} {{cup}} ml</button>
+        </view>
+        <view wx:if="{{undoCup && !details.water}}" class="water-foot quick-undo">
+          <text>已记 {{undoCup}} ml</text><button class="text-button" bindtap="undoWater" aria-label="撤销刚记的{{undoCup}}毫升">撤销</button>
         </view>
         <view wx:if="{{details.water}}" class="habit-editor">
+          <view wx:if="{{editWaterIndex >= 0}}" class="exercise-edit-status"><text>修改第 {{editWaterIndex + 1}} 杯（ml）</text><button class="text-button" bindtap="cancelWaterEdit">取消修改</button></view>
+          <block wx:else>
           <picker mode="selector" range="{{cups}}" value="{{cupIndex}}" bindchange="chooseCup"><view class="picker-control">常用杯<view class="choice">{{cup}} ml<view class="chevron" aria-hidden="true"></view></view></view></picker>
           <view class="quick-water"><button data-amount="150" bindtap="addWater">+150 ml</button><button data-amount="250" bindtap="addWater">+250 ml</button><button data-amount="500" bindtap="addWater">+500 ml</button></view>
-          <view class="input-action"><input type="number" value="{{waterInput}}" data-key="waterInput" bindinput="input" placeholder="其他容量（ml）" aria-label="其他饮水容量，毫升" aria-invalid="{{errorField === 'water'}}" aria-describedby="water-error" maxlength="4" /><button class="small-action" bindtap="addWater">记录</button></view>
+          </block>
+          <view class="input-action"><input type="number" value="{{waterInput}}" data-key="waterInput" bindinput="input" placeholder="容量（ml）" aria-label="饮水容量，毫升" aria-invalid="{{errorField === 'water'}}" aria-describedby="water-error" maxlength="4" /><button class="small-action" bindtap="addWater">{{editWaterIndex >= 0 ? '保存' : '记录'}}</button></view>
           <view wx:if="{{error && errorField === 'water'}}" id="water-error" class="feedback error field-error" role="alert">{{error}}</view>
-          <view class="water-foot"><text class="muted">{{day.water.length}} 杯已记录</text><button class="text-button" disabled="{{!day.water.length}}" bindtap="undoWater">撤销一杯</button></view>
+          <block wx:if="{{day.water.length}}">
+            <view class="water-foot"><text class="muted">{{day.water.length}} 杯 · {{stats.water}} ml</text><button class="text-button" disabled="{{editWaterIndex >= 0}}" bindtap="undoWater">撤销上一杯</button></view>
+            <view wx:for="{{waterRows}}" wx:key="index" class="exercise-row water-row">
+              <view class="exercise-record cup-record"><text class="muted">{{item.time || '第 ' + (item.index + 1) + ' 杯'}}</text><text>{{item.amount}} ml</text></view>
+              <view class="exercise-row-actions">
+                <button class="text-button" data-index="{{item.index}}" bindtap="editWater" disabled="{{editWaterIndex >= 0}}" aria-label="修改第{{item.index + 1}}杯，{{item.amount}}毫升">修改</button>
+                <button class="text-button danger" data-index="{{item.index}}" bindtap="removeWater" disabled="{{editWaterIndex >= 0}}" aria-label="删除第{{item.index + 1}}杯，{{item.amount}}毫升">删除</button>
+              </view>
+            </view>
+            <button wx:if="{{waterRows.length < day.water.length}}" class="text-button" bindtap="moreWater">查看更早的记录（还有 {{day.water.length - waterRows.length}} 杯）</button>
+          </block>
         </view>
         <text wx:if="{{goals.water && stats.water >= goals.water}}" class="habit-hint water-note">已达到饮水目标，按需喝水就好。</text>
       </view>
       <view id="habit-sleep" class="habit-block">
         <view class="log-row">
-          <button class="log-info" data-key="sleep" bindtap="toggleDetail" aria-expanded="{{details.sleep}}" aria-label="大睡，{{day.sleep !== null ? day.sleep + ' 小时' + (day.feeling ? ' · ' + day.feeling : '') : (selected === today ? '昨晚睡了多久？' : '这天醒来前的睡眠')}}，展开或收起明细">
+          <button class="log-info" data-key="sleep" bindtap="toggleDetail" aria-expanded="{{details.sleep}}" aria-label="大睡，{{day.sleep !== null ? stats.sleepText + (day.feeling ? ' · ' + day.feeling : '') : (selected === today ? '昨晚睡了多久？' : '这天醒来前的睡眠')}}，展开或收起明细">
             <image class="log-icon" src="/images/icons/sleep.svg" aria-hidden="true" />
-            <view class="log-copy"><view class="log-name">大睡<view class="chevron {{details.sleep ? 'up' : ''}}" aria-hidden="true"></view></view><text class="log-caption">{{day.sleep !== null ? day.sleep + ' 小时' + (day.feeling ? ' · ' + day.feeling : '') : (selected === today ? '昨晚睡了多久？' : '这天醒来前的睡眠')}}</text></view>
+            <view class="log-copy"><view class="log-name">大睡<view class="chevron {{details.sleep ? 'up' : ''}}" aria-hidden="true"></view></view><text class="log-caption">{{day.sleep !== null ? stats.sleepText + (day.feeling ? ' · ' + day.feeling : '') : (selected === today ? '昨晚睡了多久？' : '这天醒来前的睡眠')}}</text></view>
           </button>
           <button class="log-action sleep-action" data-key="sleep" bindtap="toggleDetail" aria-expanded="{{details.sleep}}">{{details.sleep ? '收起' : day.sleep !== null ? '修改睡眠' : '记睡眠'}}</button>
         </view>
         <view wx:if="{{details.sleep}}" class="habit-editor">
-          <text class="habit-hint">按醒来日期记录，感受可选。</text>
-          <view class="input-action"><input type="digit" value="{{sleepInput}}" data-key="sleepInput" bindinput="input" placeholder="实际睡了几小时" aria-label="实际睡眠时长，小时" aria-invalid="{{errorField === 'sleep'}}" aria-describedby="sleep-error" maxlength="5" /><button class="small-action" bindtap="saveSleep">保存</button></view>
+          <text class="habit-hint">按醒来日期记录 · {{dateLabel}}</text>
+          <picker mode="multiSelector" range="{{sleepRange}}" value="{{sleepIndex}}" bindchange="chooseSleep">
+            <view class="picker-control sleep-duration" aria-role="button" aria-label="睡眠时长，{{sleepChoice || '请选择小时和分钟'}}" aria-invalid="{{errorField === 'sleep'}}" aria-describedby="sleep-error">
+              <text>睡眠时长</text>
+              <view class="choice mono-data">{{sleepChoice || '选择时长'}}<view class="chevron" aria-hidden="true"></view></view>
+            </view>
+          </picker>
           <view wx:if="{{error && errorField === 'sleep'}}" id="sleep-error" class="feedback error field-error" role="alert">{{error}}</view>
-          <picker mode="selector" range="{{feelings}}" value="{{feelingIndex}}" bindchange="chooseFeeling"><view class="feeling-choice" aria-role="button" aria-label="醒来后的感受，{{feelings[feelingIndex]}}"><text>醒来后的感受</text><text>{{feelings[feelingIndex]}}</text></view></picker>
-          <button wx:if="{{day.sleep !== null}}" class="text-button" bindtap="removeSleep">删除睡眠记录</button>
+          <picker mode="selector" range="{{feelings}}" value="{{feelingIndex}}" bindchange="chooseFeeling"><view class="feeling-choice" aria-role="button" aria-label="醒来后的感受，可选，{{feelings[feelingIndex]}}"><text>醒来感受（可选）</text><view class="choice">{{feelings[feelingIndex]}}<view class="chevron" aria-hidden="true"></view></view></view></picker>
+          <view class="sleep-actions">
+            <button wx:if="{{day.sleep !== null}}" class="text-button danger" bindtap="removeSleep">删除记录</button>
+            <button class="small-action" bindtap="saveSleep" disabled="{{sleepHours === null}}">{{selected === today ? '保存睡眠' : '保存补记'}}</button>
+          </view>
         </view>
       </view>
       <view id="habit-exercise" class="habit-block">
@@ -91,6 +116,10 @@
           <picker mode="selector" range="{{types}}" value="{{typeIndex}}" bindchange="chooseType"><view class="picker-control" aria-role="button" aria-label="选择运动类型">{{types[typeIndex]}}<text class="muted">更换</text></view></picker>
           <view class="input-action"><input type="number" value="{{minutesInput}}" data-key="minutesInput" bindinput="input" placeholder="运动了几分钟" aria-label="运动时长，分钟" aria-invalid="{{errorField === 'exercise'}}" aria-describedby="exercise-error" maxlength="3" /><button class="small-action" bindtap="addExercise">{{editExerciseIndex >= 0 ? '保存' : '记录'}}</button></view>
           <view wx:if="{{error && errorField === 'exercise'}}" id="exercise-error" class="feedback error field-error" role="alert">{{error}}</view>
+          <view wx:if="{{exerciseChoices.length && editExerciseIndex < 0 && !minutesInput}}" class="recent-exercise">
+            <text class="habit-hint">按上次填写</text>
+            <view class="quick-water"><button wx:for="{{exerciseChoices}}" wx:key="type" data-index="{{index}}" bindtap="fillExercise" aria-label="填入{{item.type}}{{item.minutes}}分钟">{{item.type}} {{item.minutes}} 分钟</button></view>
+          </view>
           <view wx:for="{{day.exercise}}" wx:key="index" class="exercise-row"><text class="exercise-record">{{item.type}} · {{item.minutes}} 分钟</text><view class="exercise-row-actions"><button class="text-button" data-index="{{index}}" bindtap="editExercise" disabled="{{editExerciseIndex >= 0}}" aria-label="修改第{{index + 1}}条{{item.type}}{{item.minutes}}分钟记录">修改</button><button class="text-button danger" data-index="{{index}}" bindtap="removeExercise" disabled="{{editExerciseIndex >= 0}}" aria-label="删除第{{index + 1}}条{{item.type}}{{item.minutes}}分钟记录">删除</button></view></view>
         <view class="day-plan"><button class="{{day.plan === 'train' ? 'plan-selected' : ''}}" data-plan="train" bindtap="planDay" aria-pressed="{{day.plan === 'train'}}">{{day.plan === 'train' ? '已选 · ' : ''}}训练</button><button class="{{day.plan === 'rest' ? 'plan-selected' : ''}}" data-plan="rest" bindtap="planDay" aria-pressed="{{day.plan === 'rest'}}">{{day.plan === 'rest' ? '已选 · ' : ''}}恢复</button></view>
           <text class="habit-hint">安排不计入运动，再点一次可撤销。力量训练按周统计，同一天只算一天。</text>
@@ -120,7 +149,7 @@
         <view class="trace-key"><view class="dot dot-water"></view>饮水<view class="dot dot-sleep"></view>睡眠<view class="dot dot-exercise"></view>运动<text class="key-note">点日期可补记</text></view>
       <view class="review-metrics">
         <view class="review-metric"><text class="review-label">饮水记录</text><view class="review-value mono-data">{{week.waterDays}}<text class="review-unit">天</text></view></view>
-        <view class="review-metric"><text class="review-label">平均睡眠</text><view class="review-value mono-data">{{week.sleepAverage}}<text wx:if="{{week.sleepDays}}" class="review-unit">小时</text></view></view>
+        <view class="review-metric"><text class="review-label">平均睡眠</text><view class="review-value review-duration mono-data" aria-label="{{week.sleepAverageText}}">{{week.sleepAverageShort}}</view></view>
         <view class="review-metric"><text class="review-label">力量训练日</text><view class="review-value mono-data">{{week.strengthDays}}<text class="review-unit">{{goals.strengthDays ? '/ ' + goals.strengthDays + ' 天' : '天'}}</text></view></view>
         <view class="review-metric"><text class="review-label">运动累计</text><view class="review-value mono-data">{{week.minutes}}<text class="review-unit">分钟</text></view></view>
       </view>
@@ -136,7 +165,7 @@
             <view class="history-heading"><view class="history-date"><text>{{item.label}}</text><text class="history-weekday">{{item.weekday}}</text></view><text class="history-link">查看 / 补记 <text class="chevron next" aria-hidden="true"></text></text></view>
             <view class="history-metrics">
               <view class="history-metric history-water"><text class="history-label">饮水</text><view wx:if="{{item.waterCount}}" class="history-value mono-data">{{item.water}}<text class="history-unit">ml</text></view><text wx:else class="history-unset">未记录</text><text wx:if="{{item.waterCount}}" class="history-detail">{{item.waterCount}} 杯已记录</text></view>
-              <view class="history-metric history-sleep"><text class="history-label">睡眠</text><view wx:if="{{item.sleep !== null}}" class="history-value mono-data">{{item.sleepText}}<text class="history-unit">小时</text></view><text wx:else class="history-unset">未记录</text></view>
+              <view class="history-metric history-sleep"><text class="history-label">睡眠</text><view wx:if="{{item.sleep !== null}}" class="history-value mono-data" aria-label="{{item.sleepText}}">{{item.sleepShort}}</view><text wx:else class="history-unset">未记录</text></view>
               <view class="history-metric history-exercise"><text class="history-label">运动</text><view wx:if="{{item.exercise.length}}" class="history-value mono-data">{{item.minutes}}<text class="history-unit">分钟</text></view><text wx:else class="history-unset">未记录</text><text wx:if="{{item.exercise.length}}" class="history-detail">{{item.exercise.length}} 次运动</text></view>
             </view>
             <view wx:if="{{item.exercise.length}}" class="history-activities"><text wx:for="{{item.exercise}}" wx:for-item="activity" wx:key="index">{{activity.type}} {{activity.minutes}} 分钟</text></view>
@@ -157,7 +186,44 @@
       </view>
       <button class="primary" bindtap="saveGoals">保存目标</button>
       <text class="review-note">三个名字是生活主张，不是健康评分。薄肌不限定身材；饮水按需，睡眠也关注感受。身体情况特殊时，目标请遵医嘱调整。</text>
-      <view class="section"><view class="section-title">我的记录</view><text class="muted description">记录只在本机保存。换手机或清理微信数据可能丢失；可复制 JSON 到自己的文件中留存。</text><button class="secondary" bindtap="exportData">复制记录 JSON</button><button class="text-button danger" bindtap="clearHabits">清除日常打卡数据</button></view>
+      <view class="section" id="backup">
+        <view class="section-title">我的记录</view>
+        <text class="muted description">记录只在本机。换手机或清理微信前，请先备份。备份含日常记录、目标和常用杯，不含决策数据。</text>
+        <view class="backup-buttons">
+          <button class="secondary" data-panel="export" bindtap="toggleBackup" disabled="{{fileBusy}}" aria-expanded="{{backupPanel === 'export'}}">备份记录</button>
+          <button class="secondary" data-panel="import" bindtap="toggleBackup" disabled="{{fileBusy}}" aria-expanded="{{backupPanel === 'import'}}">恢复记录</button>
+        </view>
+        <view wx:if="{{backupPanel === 'export'}}" class="backup-content">
+          <text class="muted description">备份是明文，请妥善保管。可以发送文件给自己，或复制到自己的文档中。</text>
+          <button class="primary" bindtap="exportFile" loading="{{fileBusy}}" disabled="{{fileBusy}}">导出 JSON 文件</button>
+          <button class="text-button" bindtap="exportData" disabled="{{fileBusy}}">复制记录 JSON</button>
+        </view>
+        <view wx:elif="{{backupPanel && !preview}}" class="backup-content">
+          <text class="muted description">选择微信聊天中的备份，或粘贴之前复制的内容。预览确认后才会写入。</text>
+          <button class="secondary" bindtap="chooseBackup" loading="{{fileBusy}}" disabled="{{fileBusy}}">从聊天选择 JSON 文件</button>
+          <textarea class="backup-input" placeholder="在这里粘贴备份 JSON" aria-label="粘贴备份 JSON" maxlength="-1" disabled="{{fileBusy}}" bindinput="inputBackup" />
+          <button class="primary" bindtap="previewPaste" disabled="{{fileBusy}}">预览粘贴的记录</button>
+        </view>
+        <view wx:elif="{{preview}}" class="backup-content">
+          <view class="restore-heading">恢复预览 · v{{preview.version}}</view>
+          <text wx:if="{{preview.count}}" class="muted description">{{preview.start}}{{preview.count > 1 ? ' 至 ' + preview.end : ''}} · {{preview.count}} 天</text>
+          <text class="muted description">饮水 {{preview.cups}} 杯 · 睡眠 {{preview.nights}} 次 · 运动 {{preview.workouts}} 次</text>
+          <view class="restore-summary">新增 {{preview.added}} 天 · 相同 {{preview.same}} 天 · 不同 {{preview.conflicts}} 天</view>
+          <block wx:if="{{preview.conflicts}}">
+            <view class="restore-option"><text>用备份替换不同的日期</text><switch color="#006D66" checked="{{preview.replace}}" data-key="replace" bindchange="setRestoreOption" aria-label="按整天替换存在差异的日期" /></view>
+            <text class="review-note">{{preview.conflictDates}}{{preview.conflicts > 3 ? ' 等' : ''}}。{{preview.replace ? '将整天替换，原记录会丢失。' : '保留本机记录，不合并同一天的内容。'}}</text>
+          </block>
+          <block wx:if="{{preview.settingsDiffer}}">
+            <view class="restore-option"><text>使用备份的目标和常用杯</text><switch color="#006D66" checked="{{preview.restoreSettings}}" data-key="restoreSettings" bindchange="setRestoreOption" aria-label="使用备份的目标和常用杯" /></view>
+            <text class="review-note">备份：{{preview.settingsText}}</text>
+          </block>
+          <button wx:if="{{preview.added || (preview.conflicts && preview.replace) || preview.restoreSettings}}" class="primary" bindtap="confirmRestore">确认恢复</button>
+          <text wx:else class="muted description">没有需要写入的内容。</text>
+          <button class="text-button" bindtap="cancelRestore">取消预览</button>
+        </view>
+        <view wx:if="{{backupError}}" class="feedback error field-error" role="alert">{{backupError}}</view>
+        <button wx:if="{{!backupPanel}}" class="text-button danger" bindtap="clearHabits">清除日常打卡数据</button>
+      </view>
     </block>
     <view class="footer"><text class="muted">本机保存 · 不上传</text><button class="text-button" bindtap="openAbout">来源与隐私</button></view>
   </block>

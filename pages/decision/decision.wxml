@@ -9,10 +9,13 @@
       <view class="step-marks" aria-hidden="true"><view wx:for="{{steps}}" wx:key="*this" class="step-mark {{index <= step ? 'reached' : ''}}"></view></view>
       <text class="mono-data">{{step + 1}} / {{steps.length}}</text>
     </view>
-    <text class="decision-local">仅保存在本机</text>
+    <text class="decision-local">{{storageNotice ? '本次未保存' : '仅保存在本机'}}</text>
   </view>
   <view wx:if="{{isExample}}" class="decision-notice" role="status">含示例数据，请按自己的情况修改。</view>
-  <view wx:if="{{storageNotice}}" class="decision-notice" role="status">{{storageNotice}}</view>
+  <view wx:if="{{storageNotice}}" class="decision-notice">
+    <text role="status">{{storageNotice}}</text>
+    <button wx:if="{{draftBlocked}}" class="decision-link" bindtap="retryRead" hover-class="decision-pressed">重新读取</button>
+  </view>
   <view wx:if="{{generalError}}" class="decision-error" role="alert">{{generalError}}</view>
   <view class="decision-group">
     <view wx:for="{{fields}}" wx:key="key" id="field-{{item.key}}" class="decision-field">

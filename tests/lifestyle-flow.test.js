@@ -59,7 +59,7 @@ test("sleep feelings save atomically with actual hours and clear when sleep is r
   assert.throws(() => updateDay(state, "2026-01-05", "sleep", { hours: 8, feeling: "健康" }, "2026-01-06"));
   state = updateDay(state, "2026-01-05", "sleep", null, "2026-01-06");
   assert.equal(state.days["2026-01-05"], undefined);
-  const h = harness(); const page = h.load(); page.setData({ sleepInput: "6.5", feelingIndex: 3 });
+  const h = harness(); const page = h.load(); page.chooseSleep(event([6, 30])); page.chooseFeeling(event(3));
   const save = wx.setStorageSync; wx.setStorageSync = () => { throw new Error("quota"); }; page.saveSleep();
   assert.equal(page.data.day.sleep, null); assert.equal(page.data.day.feeling, undefined);
   wx.setStorageSync = save; page.saveSleep();
@@ -93,10 +93,21 @@ test("morning, daytime and night actions respect history and never turn wind-dow
 
 test("a day rollover does not submit yesterday's unsaved sleep form as today's actual sleep", () => {
   const h = harness(); const page = h.load(); const yesterday = shiftDate(dateKey(), -1);
-  page.setData({ today: yesterday, selected: yesterday, sleepInput: "8", feelingIndex: 1 });
+  page.chooseSleep(event([8, 0]));
+  page.setData({ today: yesterday, selected: yesterday, feelingIndex: 1 });
   page.saveSleep();
   assert.equal(page.data.selected, dateKey()); assert.equal(page.data.day.sleep, null);
   assert.equal(page.data.day.feeling, undefined); assert.match(page.data.error, /睡眠时长/);
+});
+
+test("review and postcard round average sleep only once to the nearest minute", () => {
+  let state = updateDay(empty(), "2026-01-05", "sleep", 445 / 60);
+  state = updateDay(state, "2026-01-06", "sleep", 447 / 60);
+  const h = harness(state);
+  const page = h.load("journal", { date: "2026-01-07" });
+  assert.equal(page.data.journal.rows[0].value, "7时26分");
+  assert.equal(page.data.journal.sleepAverageText, "7小时26分钟");
+  assert.match(page.data.journal.facts.join(""), /平均 7小时26分钟/);
 });
 
 test("weekly journal uses calendar weeks, excludes missing sleep and never infers improvement", () => {

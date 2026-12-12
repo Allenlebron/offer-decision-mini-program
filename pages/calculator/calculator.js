@@ -16,8 +16,8 @@ const {
   getMetrics,
   updateMetrics,
 } = require("../../utils/storage");
-const { restoreOfferDraft, saveOfferDraft, saveOfferResult } = require("../../utils/offer-session");
-const { clearAllData, clearOfferData } = require("../../utils/decision-storage");
+const { restoreOfferDraft, saveOfferDraft, saveOfferResult, discardTemporaryOffer } = require("../../utils/offer-session");
+const { clearAllData, clearOfferData, draftWarning, retryDraft } = require("../../utils/decision-storage");
 const { buildSharePath, enableShareMenu, SHARE_IMAGE } = require("../../utils/share");
 
 const ALL_FIELDS = [...FIELDS, ...BENEFIT_FIELDS];
@@ -166,17 +166,20 @@ Page({
     showBenefits: false,
     isExample: false,
     storageNotice: "",
+    draftBlocked: false,
   },
 
   onLoad() {
     enableShareMenu();
     let jobs = cloneJobs(BLANK_JOBS);
     const restored = restoreOfferDraft();
+    const storageNotice = draftWarning(restored.status);
     if (restored.status === "ready") {
       jobs = cloneJobs(restored.jobs);
       this.setData({ isExample: restored.example, storageNotice: restored.saved === false ? "草稿未保存完整，退出微信后可能无法恢复。" : "" });
-    } else if (restored.status === "corrupt" || restored.status === "unavailable") {
-      wx.showToast({ title: "草稿暂时无法恢复，可以重新填写", icon: "none" });
+    } else if (storageNotice) {
+      this.setData({ draftBlocked: true, storageNotice });
+      wx.showToast({ title: "草稿暂时无法恢复，已暂停保存", icon: "none" });
     }
 
     const metrics = getMetrics();
@@ -186,6 +189,23 @@ Page({
 
   onUnload() {
     if (this.undoTimer) clearTimeout(this.undoTimer);
+    if (this.data.draftBlocked) discardTemporaryOffer();
+  },
+
+  retryRead() {
+    if (!this.data.draftBlocked) return;
+    const restored = restoreOfferDraft();
+    const hasInput = this.data.jobs.some(job => ALL_FIELDS.some(field => job[field.key]));
+    retryDraft(restored, hasInput, () => {
+      discardTemporaryOffer();
+      this.setData({ draftBlocked: false, storageNotice: "" });
+      if (!restored.jobs) {
+        if (hasInput) this.syncJobs(this.data.jobs);
+        return;
+      }
+      this.setData({ activeJobIndex: 0, generalError: "", removedOffer: null, undoOfferVisible: false, showBenefits: false, isExample: restored.example });
+      this.syncJobs(cloneJobs(restored.jobs), {}, false);
+    });
   },
 
   syncJobs(jobs, fieldErrors = this.data.fieldErrors, persist = true) {
@@ -220,7 +240,8 @@ Page({
     }
 
     if (persist) {
-      const saved = saveOfferDraft(jobs, this.data.isExample);
+      const saved = saveOfferDraft(jobs, this.data.isExample, this.data.draftBlocked);
+      if (this.data.draftBlocked) return;
       this.setData({ storageNotice: saved ? "" : "草稿未保存完整，仍可计算；退出微信后可能无法恢复。" });
     }
   },
@@ -443,8 +464,8 @@ Page({
     try {
       const results = this.data.jobs.map(calculateJob);
       analyzeResults(results);
-      const saved = saveOfferResult(this.data.jobs, this.data.isExample);
-      this.setData({ storageNotice: saved ? "" : "草稿与结果未保存完整，退出微信后可能无法恢复。" });
+      const saved = saveOfferResult(this.data.jobs, this.data.isExample, this.data.draftBlocked);
+      if (!this.data.draftBlocked) this.setData({ storageNotice: saved ? "" : "草稿与结果未保存完整，退出微信后可能无法恢复。" });
       if (!saved) wx.showToast({ title: "结果可查看，但本次未能保存", icon: "none" });
       const metrics = getMetrics();
       updateMetrics({ calculations: metrics.calculations + 1 });
@@ -467,7 +488,7 @@ Page({
     wx.showModal({ title: "重新填写 Offer？", content: "只清除 Offer 草稿与结果，租房和预算保持不变。", confirmText: "重新填写", success: ({ confirm }) => {
       if (!confirm) return;
       if (!clearOfferData()) { wx.showToast({ title: "清除失败，请重试", icon: "none" }); return; }
-      this.setData({ activeJobIndex: 0, generalError: "", removedOffer: null, undoOfferVisible: false, showBenefits: false, isExample: false, storageNotice: "" });
+      this.setData({ activeJobIndex: 0, generalError: "", removedOffer: null, undoOfferVisible: false, showBenefits: false, isExample: false, storageNotice: "", draftBlocked: false });
       this.syncJobs(cloneJobs(BLANK_JOBS), {}, false);
     } });
   },
@@ -494,6 +515,7 @@ Page({
           showBenefits: false,
           isExample: false,
           storageNotice: "",
+          draftBlocked: false,
         });
         this.syncJobs(cloneJobs(BLANK_JOBS), {}, false);
         updateMetrics({});
