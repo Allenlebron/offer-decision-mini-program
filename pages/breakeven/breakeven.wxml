@@ -1,6 +1,5 @@
 <view class="page-shell breakeven-page">
   <view wx:if="{{empty}}" class="empty-state">
-    <text class="empty-kicker">暂无反超条件</text>
     <view class="empty-title" role="heading" aria-level="1">当前数据无法形成明确临界点</view>
     <text class="empty-copy">返回结果页检查各项数据，或修改原始条件后重新计算。</text>
     <button class="primary-button" bindtap="backToResult" hover-class="primary-button-active">返回结果</button>
@@ -8,9 +7,7 @@
 
   <block wx:else>
     <view class="breakeven-content">
-      <text class="page-description">把不确定的谈判条件，换成清楚的临界点。</text>
-
-      <view class="scenario-switcher" aria-label="选择要比较的两份工作">
+      <view wx:if="{{scenarios.length > 1}}" class="scenario-switcher" aria-label="选择要比较的两份工作">
         <button
           wx:for="{{scenarios}}"
           wx:key="id"
@@ -24,22 +21,26 @@
       </view>
 
       <view wx:if="{{activeScenario}}" class="target-card">
-        <text class="target-card-title">{{activeScenario.title}}</text>
-        <view class="target-grid">
+        <view class="target-card-title" role="heading" aria-level="1">{{activeScenario.title}}</view>
+        <text class="page-description">其他条件不变，按综合时薪试算。</text>
+        <view class="target-grid {{activeScenario.extraBonusText.length > 9 || !activeScenario.canReduceHours ? 'target-stacked' : ''}}">
           <view class="target-cell">
             <text class="target-label">保证奖金至少增加</text>
-            <text class="target-value mono-data">{{activeScenario.extraBonusText}}</text>
+            <text class="target-value mono-data {{activeScenario.extraBonusText.length > 9 ? 'target-long' : ''}}">{{activeScenario.extraBonusText}}</text>
           </view>
-          <view class="target-or" aria-hidden="true">或</view>
+          <view wx:if="{{activeScenario.canReduceHours}}" class="target-or">或</view>
           <view class="target-cell">
-            <text class="target-label">每周工时至少减少</text>
-            <text class="target-value mono-data">{{activeScenario.hoursReductionText}}</text>
+            <text class="target-label">{{activeScenario.canReduceHours ? '每周工时至少减少' : '每周工时'}}</text>
+            <text class="target-value mono-data {{!activeScenario.canReduceHours ? 'target-long' : ''}}">{{activeScenario.hoursReductionText}}</text>
           </view>
         </view>
       </view>
 
       <view class="simulation-section">
-        <text class="section-title">试着调整条件</text>
+        <view class="section-heading">
+          <text class="section-title">调整条件试算</text>
+          <button class="reset-button" bindtap="resetScenario" hover-class="reset-button-active">恢复原值</button>
+        </view>
         <view class="simulation-card">
           <view class="slider-block">
             <view class="slider-heading">
@@ -51,8 +52,8 @@
               max="{{activeScenario.bonusMax}}"
               step="0.1"
               value="{{draftBonusValue}}"
-              activeColor="#2463FF"
-              backgroundColor="#29405F"
+              activeColor="#006D66"
+              backgroundColor="#D4E5E1"
               block-color="#FFFFFF"
               block-size="24"
               bindchanging="changeBonus"
@@ -75,8 +76,8 @@
               max="{{activeScenario.hoursMax}}"
               step="0.5"
               value="{{draftWeeklyHours}}"
-              activeColor="#2463FF"
-              backgroundColor="#29405F"
+              activeColor="#006D66"
+              backgroundColor="#D4E5E1"
               block-color="#FFFFFF"
               block-size="24"
               bindchanging="changeWeeklyHours"
@@ -96,7 +97,6 @@
         <text class="status-delta">{{statusDelta}}</text>
       </view>
 
-      <button class="reset-button" bindtap="resetScenario" hover-class="reset-button-active">恢复原值</button>
       <text class="simulation-note">只改变假设，不改原始数据。</text>
     </view>
   </block>

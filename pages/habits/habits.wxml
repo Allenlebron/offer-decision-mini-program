@@ -1,14 +1,12 @@
 <page-meta page-style="{{celebrationOpen ? 'overflow: hidden;' : ''}}" />
 <view class="habits-page" aria-hidden="{{celebrationOpen}}">
-  <view class="page-title" role="heading" aria-level="1">三件小事</view>
-  <text class="muted intro">薄肌 · 大水 · 大睡，把生活过得更有劲。</text>
   <view class="tabs">
-    <button class="tab {{tab === 'today' ? 'selected' : ''}}" data-tab="today" bindtap="switchTab" aria-pressed="{{tab === 'today'}}">今天</button>
+    <button class="tab {{tab === 'today' ? 'selected' : ''}}" data-tab="today" bindtap="switchTab" aria-pressed="{{tab === 'today'}}">{{selected === today ? '今天' : '补记'}}</button>
     <button class="tab {{tab === 'history' ? 'selected' : ''}}" data-tab="history" bindtap="switchTab" aria-pressed="{{tab === 'history'}}">回顾</button>
     <button class="tab {{tab === 'settings' ? 'selected' : ''}}" data-tab="settings" bindtap="switchTab" aria-pressed="{{tab === 'settings'}}">我的节奏</button>
   </view>
   <view wx:if="{{error && !errorField}}" class="feedback error" role="alert">{{error}}</view>
-  <view wx:elif="{{notice}}" class="feedback feedback-{{feedbackKind}}" role="status" aria-live="polite">{{notice}}</view>
+  <view wx:elif="{{notice}}" class="sr-only" role="status" aria-live="polite">{{notice}}</view>
   <view wx:if="{{status !== 'ready'}}" class="blocked">
     <view class="section-title">{{status === 'corrupt' ? '记录暂时无法读取' : '本机存储暂不可用'}}</view>
     <text class="muted">原有数据未被覆盖，请先重试。</text>
@@ -16,97 +14,126 @@
     <button wx:if="{{status === 'corrupt'}}" class="text-button danger" bindtap="clearHabits">清除打卡数据后重新开始</button>
   </view>
   <block wx:else>
-    <view wx:if="{{tab === 'today'}}" class="date-row">
-      <picker mode="date" value="{{selected}}" start="2000-01-01" end="{{today}}" bindchange="chooseDate"><view class="date-button" role="button" aria-label="选择记录日期">{{selected === today ? '今天' : selected}} <text class="muted">换一天⌄</text></view></picker>
-      <button wx:if="{{selected !== today}}" class="text-button" bindtap="goToday">回到今天</button>
-    </view>
+
     <block wx:if="{{tab === 'today'}}">
-      <view class="daily-scene scene-{{scene.action}}">
-        <view class="scene-title">{{scene.title}}</view><text class="scene-copy">{{scene.copy}}</text>
-        <button class="scene-action" bindtap="actScene" hover-class="action-pressed">{{scene.label}}</button>
-        <text wx:if="{{scene.action === 'windDown'}}" class="scene-note">只记录准备休息，不会自动计算睡眠时长。</text>
+      <view class="day-sheet">
+        <view class="seascape">
+          <image class="coast" src="/images/coast.jpg" mode="aspectFill" aria-hidden="true" />
+          <view class="day-tools">
+            <picker mode="date" value="{{selected}}" start="2000-01-01" end="{{today}}" bindchange="chooseDate" aria-label="更换日期，当前{{selected}}，{{weekday}}">
+              <view class="day-title" role="heading" aria-level="1">{{dateLabel}}<text class="weekday">{{weekday}}</text><view class="chevron" aria-hidden="true"></view></view>
+            </picker>
+            <button wx:if="{{scene.historical}}" class="scene-action" bindtap="goToday">{{selectedYear}} 年 · 回到今天<view class="chevron next" aria-hidden="true"></view></button>
+            <button wx:elif="{{dailyComplete}}" class="scene-action" bindtap="openCelebration">今日目标已达成<view class="chevron next" aria-hidden="true"></view></button>
+            <button wx:else class="scene-action" bindtap="actScene">{{scene.label}}<view class="chevron next" aria-hidden="true"></view></button>
+          </view>
+        </view>
+        <view class="rings-layout">
+          <canvas wx:if="{{!celebrationOpen}}" type="2d" id="goal-rings" class="goal-rings" aria-hidden="true"></canvas>
+          <view wx:else class="goal-rings" aria-hidden="true"></view>
+          <view class="ring-legend">
+            <view wx:for="{{rings}}" wx:key="id" class="ring-row" aria-label="{{item.label}}，{{item.id === 'strength' ? (isCurrentWeek ? '本周' : '当周') : '当天'}}，{{item.valueText}}，{{item.status}}">
+              <view class="ring-dot" style="background-color: {{item.color}};"></view>
+              <text class="ring-title">{{item.id === 'strength' ? (isCurrentWeek ? '本周力量' : '当周力量') : item.label}}</text>
+              <view class="ring-amount"><text wx:if="{{!item.goal}}" class="ring-unset">{{item.status}}</text><text class="ring-value">{{item.value === null ? '—' : item.value}}</text><text wx:if="{{item.goal}}" class="ring-unit"> / {{item.goal}}</text><text class="ring-unit"> {{item.unit}}</text></view>
+            </view>
+          </view>
+        </view>
       </view>
-      <view id="habit-water" class="habit-block water-block">
-        <view class="section-heading"><view><text class="habit-name water-ink">大水</text><text class="habit-subtitle">顺手喝一杯</text></view><text class="habit-total mono-data">{{stats.water}} ml 已记录</text></view>
-        <view class="water-track" wx:if="{{goals.water}}" aria-hidden="true"><view class="water-fill" style="transform: scaleX({{rings[0].percent / 100}});"></view></view>
-        <text class="habit-hint">{{goals.water && stats.water >= goals.water ? '已达到自定目标，不必为进度额外喝水。' : '按需饮水，不必追求越来越多。'}}</text>
-        <button wx:if="{{scene.action !== 'water' || selected !== today}}" class="habit-action water-action" bindtap="addCup" hover-class="action-pressed">喝了一杯 · {{cup}} ml</button>
-        <view class="water-foot"><picker mode="selector" range="{{cups}}" value="{{cupIndex}}" bindchange="chooseCup"><view class="cup-choice" aria-role="button" aria-label="设置常用杯容量，当前{{cup}}毫升">常用杯 {{cup}} ml <text aria-hidden="true">⌄</text></view></picker><button class="text-button" data-key="water" bindtap="toggleDetail" aria-expanded="{{details.water}}">{{details.water ? '收起' : '调整 / 补记'}}</button></view>
+      <view class="section-heading log-heading">
+        <view class="section-title" role="heading" aria-level="2">{{selected === today ? '今天的记录' : '补记 · ' + selected}}</view>
+        <button class="text-button" data-tab="settings" bindtap="switchTab">{{hasTargets ? '调整目标' : '设置目标'}}<view class="chevron next" aria-hidden="true"></view></button>
+      </view>
+      <view class="log-list">
+      <view id="habit-water" class="habit-block">
+        <view class="log-row">
+          <button class="log-info" data-key="water" bindtap="toggleDetail" aria-expanded="{{details.water}}" aria-label="大水，{{day.water.length ? '已喝 ' + day.water.length + ' 杯 · 调整或撤销' : '饮水 · 调整杯量'}}，展开或收起明细">
+            <image class="log-icon" src="/images/icons/water.svg" aria-hidden="true" />
+            <view class="log-copy"><view class="log-name">大水<view class="chevron {{details.water ? 'up' : ''}}" aria-hidden="true"></view></view><text class="log-caption">{{day.water.length ? '已喝 ' + day.water.length + ' 杯 · 调整或撤销' : '饮水 · 调整杯量'}}</text></view>
+          </button>
+          <button class="log-action water-action" bindtap="addCup" aria-label="记一杯水，{{cup}}毫升">+ {{cup}} ml</button>
+        </view>
         <view wx:if="{{details.water}}" class="habit-editor">
+          <picker mode="selector" range="{{cups}}" value="{{cupIndex}}" bindchange="chooseCup"><view class="picker-control">常用杯<view class="choice">{{cup}} ml<view class="chevron" aria-hidden="true"></view></view></view></picker>
           <view class="quick-water"><button data-amount="150" bindtap="addWater">+150 ml</button><button data-amount="250" bindtap="addWater">+250 ml</button><button data-amount="500" bindtap="addWater">+500 ml</button></view>
           <view class="input-action"><input type="number" value="{{waterInput}}" data-key="waterInput" bindinput="input" placeholder="其他容量（ml）" aria-label="其他饮水容量，毫升" aria-invalid="{{errorField === 'water'}}" aria-describedby="water-error" maxlength="4" /><button class="small-action" bindtap="addWater">记录</button></view>
           <view wx:if="{{error && errorField === 'water'}}" id="water-error" class="feedback error field-error" role="alert">{{error}}</view>
           <view class="water-foot"><text class="muted">{{day.water.length}} 杯已记录</text><button class="text-button" disabled="{{!day.water.length}}" bindtap="undoWater">撤销一杯</button></view>
         </view>
+        <text wx:if="{{goals.water && stats.water >= goals.water}}" class="habit-hint water-note">已达到饮水目标，按需喝水就好。</text>
       </view>
-      <view id="habit-exercise" class="habit-block exercise-block">
-        <view class="section-heading"><view><text class="habit-name exercise-ink">薄肌</text><text class="habit-subtitle">练一点，也留给恢复</text></view></view>
-        <view class="training-week"><text class="mono-data">{{week.strengthDays}}<text class="training-unit">{{goals.strengthDays ? ' / ' + goals.strengthDays : ''}} 天</text></text><text class="habit-hint">本周力量训练 · {{week.strength}} 次记录</text></view>
-        <view class="day-plan"><button class="{{day.plan === 'train' ? 'plan-selected' : ''}}" data-plan="train" bindtap="planDay" aria-pressed="{{day.plan === 'train'}}">{{day.plan === 'train' ? '✓ ' : ''}}准备练一练</button><button class="{{day.plan === 'rest' ? 'plan-selected' : ''}}" data-plan="rest" bindtap="planDay" aria-pressed="{{day.plan === 'rest'}}">{{day.plan === 'rest' ? '✓ ' : ''}}留给恢复</button></view>
-        <text class="habit-hint">{{day.plan === 'rest' ? '恢复也是安排。已有运动照常保留，也可以补记。' : '同一天多次训练只算一个训练日，不用每天练。'}}</text>
-        <button class="habit-action exercise-action" data-key="exercise" bindtap="toggleDetail" aria-expanded="{{details.exercise}}">{{details.exercise ? '收起运动明细' : day.exercise.length ? '已记 ' + day.exercise.length + ' 次运动 · 查看 / 补记' : '完成运动，记一下'}}</button>
-        <view wx:if="{{details.exercise}}" id="exercise-editor" class="habit-editor">
-          <view wx:if="{{editExerciseIndex >= 0}}" class="exercise-edit-status"><text>修改第 {{editExerciseIndex + 1}} 条运动记录</text><button class="text-button" bindtap="cancelExerciseEdit">取消修改</button></view>
-          <picker mode="selector" range="{{types}}" value="{{typeIndex}}" bindchange="chooseType"><view class="picker-control" aria-role="button" aria-label="选择运动类型">{{types[typeIndex]}}<text class="muted">更换⌄</text></view></picker>
-          <view class="input-action"><input type="number" value="{{minutesInput}}" data-key="minutesInput" bindinput="input" placeholder="运动了几分钟" aria-label="运动时长，分钟" aria-invalid="{{errorField === 'exercise'}}" aria-describedby="exercise-error" maxlength="3" /><button class="small-action" bindtap="addExercise">{{editExerciseIndex >= 0 ? '保存' : '记录'}}</button></view>
-          <view wx:if="{{error && errorField === 'exercise'}}" id="exercise-error" class="feedback error field-error" role="alert">{{error}}</view>
-          <view wx:for="{{day.exercise}}" wx:key="index" class="exercise-row"><text class="exercise-record">{{item.type}} · {{item.minutes}} 分钟</text><view class="exercise-row-actions"><button class="text-button" data-index="{{index}}" bindtap="editExercise" disabled="{{editExerciseIndex >= 0}}" aria-label="修改第{{index + 1}}条{{item.type}}{{item.minutes}}分钟记录">修改</button><button class="text-button" data-index="{{index}}" bindtap="removeExercise" disabled="{{editExerciseIndex >= 0}}" aria-label="删除第{{index + 1}}条{{item.type}}{{item.minutes}}分钟记录">删除</button></view></view>
+      <view id="habit-sleep" class="habit-block">
+        <view class="log-row">
+          <button class="log-info" data-key="sleep" bindtap="toggleDetail" aria-expanded="{{details.sleep}}" aria-label="大睡，{{day.sleep !== null ? day.sleep + ' 小时' + (day.feeling ? ' · ' + day.feeling : '') : (selected === today ? '昨晚睡了多久？' : '这天醒来前的睡眠')}}，展开或收起明细">
+            <image class="log-icon" src="/images/icons/sleep.svg" aria-hidden="true" />
+            <view class="log-copy"><view class="log-name">大睡<view class="chevron {{details.sleep ? 'up' : ''}}" aria-hidden="true"></view></view><text class="log-caption">{{day.sleep !== null ? day.sleep + ' 小时' + (day.feeling ? ' · ' + day.feeling : '') : (selected === today ? '昨晚睡了多久？' : '这天醒来前的睡眠')}}</text></view>
+          </button>
+          <button class="log-action sleep-action" data-key="sleep" bindtap="toggleDetail" aria-expanded="{{details.sleep}}">{{details.sleep ? '收起' : day.sleep !== null ? '修改睡眠' : '记睡眠'}}</button>
         </view>
-      </view>
-      <view id="habit-sleep" class="habit-block sleep-block">
-        <view class="section-heading"><view><text class="habit-name sleep-ink">大睡</text><text class="habit-subtitle">给明天留点精神</text></view></view>
-        <view class="sleep-summary">{{day.sleep !== null ? '醒来这天，记下了 ' + day.sleep + ' 小时睡眠' : '昨晚睡得怎么样？照实记下就好。'}}</view>
-        <text wx:if="{{day.feeling}}" class="habit-hint">醒来后的感受 · {{day.feeling}}</text>
-        <button class="habit-action sleep-action" data-key="sleep" bindtap="toggleDetail" aria-expanded="{{details.sleep}}">{{details.sleep ? '收起' : day.sleep !== null ? '查看 / 更新睡眠' : '记下昨晚睡眠'}}</button>
         <view wx:if="{{details.sleep}}" class="habit-editor">
-          <text class="habit-hint">归到醒来的日期；感受可选，不作健康评价。</text>
+          <text class="habit-hint">按醒来日期记录，感受可选。</text>
           <view class="input-action"><input type="digit" value="{{sleepInput}}" data-key="sleepInput" bindinput="input" placeholder="实际睡了几小时" aria-label="实际睡眠时长，小时" aria-invalid="{{errorField === 'sleep'}}" aria-describedby="sleep-error" maxlength="5" /><button class="small-action" bindtap="saveSleep">保存</button></view>
           <view wx:if="{{error && errorField === 'sleep'}}" id="sleep-error" class="feedback error field-error" role="alert">{{error}}</view>
-          <picker mode="selector" range="{{feelings}}" value="{{feelingIndex}}" bindchange="chooseFeeling"><view class="feeling-choice" aria-role="button" aria-label="醒来后的感受，{{feelings[feelingIndex]}}"><text>醒来后的感受</text><text>{{feelings[feelingIndex]}} ⌄</text></view></picker>
+          <picker mode="selector" range="{{feelings}}" value="{{feelingIndex}}" bindchange="chooseFeeling"><view class="feeling-choice" aria-role="button" aria-label="醒来后的感受，{{feelings[feelingIndex]}}"><text>醒来后的感受</text><text>{{feelings[feelingIndex]}}</text></view></picker>
           <button wx:if="{{day.sleep !== null}}" class="text-button" bindtap="removeSleep">删除睡眠记录</button>
         </view>
-        <view wx:if="{{selected === today}}" class="wind-down"><text class="habit-hint">{{day.windDown ? '已记下睡前准备。准备好了，就放下手机吧。' : '晚上准备休息时，给今天一个温柔的结束。'}}</text><button class="text-button" bindtap="windDown">{{day.windDown ? '撤销睡前准备' : '今天准备收尾了'}}</button></view>
       </view>
-      <button wx:if="{{dailyComplete}}" class="achievement-entry" bindtap="openCelebration">今日自定目标已完成 <text>为自己开心一下 ›</text></button>
-      <button class="progress-toggle" bindtap="toggleProgress" aria-expanded="{{progressExpanded}}">{{progressExpanded ? '收起进度' : '看看我的进度'}} <text aria-hidden="true">{{progressExpanded ? '−' : '+'}}</text></button>
-      <view wx:if="{{progressExpanded}}" class="goal-overview">
-        <view class="section-heading"><text class="section-title">按自己的节奏</text><button class="text-button" data-tab="settings" bindtap="switchTab">调整目标 ›</button></view>
-        <view class="rings-layout">
-          <canvas wx:if="{{!celebrationOpen}}" type="2d" id="goal-rings" class="goal-rings" aria-hidden="true"></canvas>
-          <view wx:else class="goal-rings" aria-hidden="true"></view>
-          <view class="ring-legend">
-            <view wx:for="{{rings}}" wx:key="id" class="ring-detail">
-              <view class="ring-label"><view class="ring-dot" style="background: {{item.color}};"></view><text>{{item.label}}</text><text class="ring-period">{{item.period}}</text></view>
-              <view class="ring-value mono-data">{{item.valueText}}</view>
-              <text class="ring-status">{{item.status}}</text>
-            </view>
-          </view>
+      <view id="habit-exercise" class="habit-block">
+        <view class="log-row">
+          <button class="log-info" data-key="exercise" bindtap="toggleDetail" aria-expanded="{{details.exercise}}" aria-label="薄肌，{{day.exercise.length ? day.exercise.length + ' 次运动 · ' + stats.minutes + ' 分钟' : day.plan === 'rest' ? '已安排恢复' : day.plan === 'train' ? '已安排训练' : '运动或安排休息'}}，展开或收起明细">
+            <image class="log-icon" src="/images/icons/exercise.svg" aria-hidden="true" />
+            <view class="log-copy"><view class="log-name">薄肌<view class="chevron {{details.exercise ? 'up' : ''}}" aria-hidden="true"></view></view><text class="log-caption">{{day.exercise.length ? day.exercise.length + ' 次运动 · ' + stats.minutes + ' 分钟' : day.plan === 'rest' ? '已安排恢复' : day.plan === 'train' ? '已安排训练' : '运动或安排休息'}}</text></view>
+          </button>
+          <button class="log-action exercise-action" data-key="exercise" bindtap="toggleDetail" aria-expanded="{{details.exercise}}">{{details.exercise ? '收起' : day.exercise.length ? '运动明细' : '记运动'}}</button>
         </view>
+        <view wx:if="{{details.exercise}}" id="exercise-editor" class="habit-editor">
+          <view wx:if="{{editExerciseIndex >= 0}}" class="exercise-edit-status"><text>修改第 {{editExerciseIndex + 1}} 条运动记录</text><button class="text-button" bindtap="cancelExerciseEdit">取消修改</button></view>
+          <picker mode="selector" range="{{types}}" value="{{typeIndex}}" bindchange="chooseType"><view class="picker-control" aria-role="button" aria-label="选择运动类型">{{types[typeIndex]}}<text class="muted">更换</text></view></picker>
+          <view class="input-action"><input type="number" value="{{minutesInput}}" data-key="minutesInput" bindinput="input" placeholder="运动了几分钟" aria-label="运动时长，分钟" aria-invalid="{{errorField === 'exercise'}}" aria-describedby="exercise-error" maxlength="3" /><button class="small-action" bindtap="addExercise">{{editExerciseIndex >= 0 ? '保存' : '记录'}}</button></view>
+          <view wx:if="{{error && errorField === 'exercise'}}" id="exercise-error" class="feedback error field-error" role="alert">{{error}}</view>
+          <view wx:for="{{day.exercise}}" wx:key="index" class="exercise-row"><text class="exercise-record">{{item.type}} · {{item.minutes}} 分钟</text><view class="exercise-row-actions"><button class="text-button" data-index="{{index}}" bindtap="editExercise" disabled="{{editExerciseIndex >= 0}}" aria-label="修改第{{index + 1}}条{{item.type}}{{item.minutes}}分钟记录">修改</button><button class="text-button danger" data-index="{{index}}" bindtap="removeExercise" disabled="{{editExerciseIndex >= 0}}" aria-label="删除第{{index + 1}}条{{item.type}}{{item.minutes}}分钟记录">删除</button></view></view>
+        <view class="day-plan"><button class="{{day.plan === 'train' ? 'plan-selected' : ''}}" data-plan="train" bindtap="planDay" aria-pressed="{{day.plan === 'train'}}">{{day.plan === 'train' ? '已选 · ' : ''}}训练</button><button class="{{day.plan === 'rest' ? 'plan-selected' : ''}}" data-plan="rest" bindtap="planDay" aria-pressed="{{day.plan === 'rest'}}">{{day.plan === 'rest' ? '已选 · ' : ''}}恢复</button></view>
+          <text class="habit-hint">安排不计入运动，再点一次可撤销。力量训练按周统计，同一天只算一天。</text>
+        </view>
+      </view>
+      </view>
+      <view wx:if="{{selected === today}}" id="wind-down" class="wind-down">
+        <view><view class="wind-title">{{day.windDown ? '已做好睡前准备' : '睡前准备'}}</view><text class="habit-hint">不计入睡眠时长</text></view>
+        <button class="text-button" bindtap="windDown">{{day.windDown ? '撤销准备' : '准备休息了'}}</button>
       </view>
     </block>
     <block wx:elif="{{tab === 'history'}}">
       <view class="review-heading">
-        <view class="section-title">周概览</view>
-        <view class="review-actions">
-          <picker mode="date" value="{{selected}}" start="2000-01-01" end="{{today}}" bindchange="chooseDate"><view class="review-date" aria-role="button" aria-label="选择回顾日期，更新周概览与每日记录，当前{{selected}}">{{selected === today ? '今天' : stats.label}}<text aria-hidden="true">⌄</text></view></picker>
-          <button wx:if="{{selected !== today}}" class="text-button" bindtap="goToday">回到今天</button>
-        </view>
+        <picker mode="date" value="{{selected}}" start="2000-01-01" end="{{today}}" bindchange="chooseDate">
+          <view class="review-date" aria-role="button" aria-label="选择回顾日期，当前{{selected}}">{{isCurrentWeek ? '本周回顾' : '这周的记录'}}<view class="chevron" aria-hidden="true"></view></view>
+        </picker>
+        <button wx:if="{{selected !== today}}" class="text-button" bindtap="goToday">回到今天</button>
       </view>
-      <text class="review-period">{{week.start}} — {{week.end}} · 周一至周日</text>
+      <text class="review-period">{{week.start}} — {{week.end}}</text>
+      <view class="weekly-sheet">
+        <view class="week-strip">
+          <button wx:for="{{weekDays}}" wx:key="date" class="week-day {{item.date === selected ? 'chosen-day' : ''}}" disabled="{{item.disabled}}" data-date="{{item.date}}" bindtap="openDay" aria-label="{{item.date}}，{{item.label}}{{item.disabled ? '' : '，查看或补记'}}">
+            <text>{{item.weekday}}</text><text class="date-number">{{item.number}}</text>
+            <view class="dots" aria-hidden="true"><view class="dot {{item.water ? 'dot-water' : ''}}"></view><view class="dot {{item.sleep ? 'dot-sleep' : ''}}"></view><view class="dot {{item.exercise ? 'dot-exercise' : ''}}"></view></view>
+          </button>
+        </view>
+        <view class="trace-key"><view class="dot dot-water"></view>饮水<view class="dot dot-sleep"></view>睡眠<view class="dot dot-exercise"></view>运动<text class="key-note">点日期可补记</text></view>
       <view class="review-metrics">
         <view class="review-metric"><text class="review-label">饮水记录</text><view class="review-value mono-data">{{week.waterDays}}<text class="review-unit">天</text></view></view>
         <view class="review-metric"><text class="review-label">平均睡眠</text><view class="review-value mono-data">{{week.sleepAverage}}<text wx:if="{{week.sleepDays}}" class="review-unit">小时</text></view></view>
         <view class="review-metric"><text class="review-label">力量训练日</text><view class="review-value mono-data">{{week.strengthDays}}<text class="review-unit">{{goals.strengthDays ? '/ ' + goals.strengthDays + ' 天' : '天'}}</text></view></view>
         <view class="review-metric"><text class="review-label">运动累计</text><view class="review-value mono-data">{{week.minutes}}<text class="review-unit">分钟</text></view></view>
       </view>
+
+      </view>
       <text class="review-note">{{week.sleepDays ? '睡眠均值来自已记录的 ' + week.sleepDays + ' 天，未记录不计入。' : '这一周暂无睡眠记录，未记录不计作 0。'}}</text>
-      <button class="journal-entry" bindtap="openJournal"><view><text class="section-title">翻开我的生活周刊</text><text class="habit-hint">把这一周的小事，留成一页。</text></view><text aria-hidden="true">›</text></button>
+      <button class="journal-entry" bindtap="openJournal"><view><text class="section-title">生活周刊</text><text class="habit-hint">生成这周的专属明信片</text></view><view class="chevron next" aria-hidden="true"></view></button>
       <view class="history-section">
-        <view class="history-heading"><view class="section-title">每日记录</view><text wx:if="{{recentRecordedDays}}" class="history-count">{{recentRecordedDays}} 天有记录</text></view>
-        <text class="review-period">截至 {{selected}} 的 7 天</text>
+        <view class="history-heading"><view class="section-title">最近记录</view><text wx:if="{{recentRecordedDays}}" class="history-count">{{recentRecordedDays}} 天有记录</text></view>
+        <text class="review-period">截至 {{selected}} 的 {{recent.length}} 天</text>
         <block wx:if="{{recentRecordedDays}}">
           <button wx:for="{{recentEntries}}" wx:key="date" class="history-card" hover-class="history-card-hover" data-date="{{item.date}}" bindtap="openDay" aria-label="查看或补记{{item.date}}记录">
-            <view class="history-heading"><view class="history-date"><text>{{item.label}}</text><text class="history-weekday">{{item.weekday}}</text></view><text class="history-link">查看 / 补记 <text aria-hidden="true">›</text></text></view>
+            <view class="history-heading"><view class="history-date"><text>{{item.label}}</text><text class="history-weekday">{{item.weekday}}</text></view><text class="history-link">查看 / 补记 <text class="chevron next" aria-hidden="true"></text></text></view>
             <view class="history-metrics">
               <view class="history-metric history-water"><text class="history-label">饮水</text><view wx:if="{{item.waterCount}}" class="history-value mono-data">{{item.water}}<text class="history-unit">ml</text></view><text wx:else class="history-unset">未记录</text><text wx:if="{{item.waterCount}}" class="history-detail">{{item.waterCount}} 杯已记录</text></view>
               <view class="history-metric history-sleep"><text class="history-label">睡眠</text><view wx:if="{{item.sleep !== null}}" class="history-value mono-data">{{item.sleepText}}<text class="history-unit">小时</text></view><text wx:else class="history-unset">未记录</text></view>
@@ -114,18 +141,18 @@
             </view>
             <view wx:if="{{item.exercise.length}}" class="history-activities"><text wx:for="{{item.exercise}}" wx:for-item="activity" wx:key="index">{{activity.type}} {{activity.minutes}} 分钟</text></view>
           </button>
-          <picker wx:if="{{recent.length > recentRecordedDays}}" mode="date" value="{{selected}}" start="{{recent[recent.length - 1].date}}" end="{{selected}}" bindchange="openDay"><view class="history-fill" aria-role="button" aria-label="近七天还有{{recent.length - recentRecordedDays}}天未记录，选择日期补记"><text>另有 {{recent.length - recentRecordedDays}} 天未记录</text><text class="history-link">选择日期补记 <text aria-hidden="true">›</text></text></view></picker>
+          <picker wx:if="{{recent.length > recentRecordedDays}}" mode="date" value="{{selected}}" start="{{recent[recent.length - 1].date}}" end="{{selected}}" bindchange="openDay"><view class="history-fill" aria-role="button" aria-label="近七天还有{{recent.length - recentRecordedDays}}天未记录，选择日期补记"><text>另有 {{recent.length - recentRecordedDays}} 天未记录</text><text class="history-link">选择日期补记 <text class="chevron next" aria-hidden="true"></text></text></view></picker>
         </block>
-        <view wx:else class="history-empty"><view class="history-empty-title">这七天，还没有记录</view><text class="review-note">从一杯水、一次好眠开始，慢慢积累。</text><button class="secondary" data-date="{{selected}}" bindtap="openDay">{{selected === today ? '记录今天' : '记录这一天'}}</button></view>
+        <view wx:else class="history-empty"><view class="history-empty-title">这几天还没有记录</view><text class="review-note">从一杯水、一次好眠开始，慢慢积累。</text><button class="secondary" data-date="{{selected}}" bindtap="openDay">{{selected === today ? '记录今天' : '记录这一天'}}</button></view>
       </view>
     </block>
     <block wx:else>
-      <view class="section-title">设定自己的节奏</view>
-      <text class="muted description">按自己的节奏选择，也可以不设目标。</text>
+      <view class="section-title">我的目标</view>
+      <text class="muted description">目标可以留空。饮水和睡眠按天记，力量训练按周看。</text>
       <text wx:if="{{goals.strength && goals.strengthDays === undefined}}" class="review-note">原每周 {{goals.strength}} 次目标未被换算；现在按训练天数展示，请重新确认。旧记录照常保留。</text>
       <view class="goal-fields">
         <picker wx:for="{{goalFields}}" wx:key="key" mode="selector" range="{{item.options}}" range-key="label" value="{{item.index}}" data-key="{{item.key}}" bindchange="chooseGoal" aria-label="{{item.label}}，{{item.options[item.index].label}}，选择目标">
-          <view class="goal-field"><text>{{item.label}}</text><view class="goal-choice"><text>{{item.options[item.index].label}}</text><text class="goal-chevron" aria-hidden="true">⌄</text></view></view>
+          <view class="goal-field"><text>{{item.label}}</text><view class="goal-choice"><text>{{item.options[item.index].label}}</text><text class="chevron" aria-hidden="true"></text></view></view>
         </picker>
       </view>
       <button class="primary" bindtap="saveGoals">保存目标</button>
@@ -143,9 +170,9 @@
     </view>
     <scroll-view scroll-y="{{true}}" class="celebration-scroll" style="height: {{celebrationScrollHeight}}px;">
       <view class="celebration-content">
-        <view class="celebration-medal" aria-hidden="true"><view class="medal-check"></view></view>
+        <view class="celebration-print" aria-hidden="true"><image src="/images/coast.jpg" mode="aspectFill" /></view>
         <view class="celebration-title" role="heading" aria-level="2">每日目标达成</view>
-        <text class="celebration-copy">这一刻，值得为自己开心。</text>
+        <text class="celebration-copy">今天，给自己留了些时间。</text>
         <view class="celebration-results">
           <view wx:for="{{celebrationGoals}}" wx:key="id" class="celebration-result">
             <view class="celebration-goal"><text class="celebration-label">{{item.label}}<text class="celebration-period">今日</text></text><text class="celebration-value">{{item.valueText}}</text></view>

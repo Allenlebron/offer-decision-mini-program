@@ -31,6 +31,66 @@ const chooseGoal = (page, key, value) => {
   page.chooseGoal(event(key, String(index)));
 };
 
+test("review strip marks actual records only and opens the selected day across year boundaries", () => {
+  const h = harness();
+  let state = updateDay(empty(), "2025-12-29", "plan", "rest");
+  state = updateDay(state, "2025-12-30", "windDown", true);
+  state = updateDay(state, "2025-12-31", "water", 350);
+  state = updateDay(state, "2025-12-31", "sleep", 7.5);
+  state = updateDay(state, "2026-01-01", "exercise", { type: "游泳", minutes: 40 });
+  h.storage.set(HABITS_KEY, state);
+  const page = h.load();
+  page.chooseDate({ detail: { value: "2026-01-01" } });
+  page.switchTab({ currentTarget: { dataset: { tab: "history" } } });
+  const days = page.data.weekDays;
+  assert.deepEqual(days.map(day => day.number), [29, 30, 31, 1, 2, 3, 4]);
+  assert.deepEqual(days.slice(0, 4).map(day => day.label), ["未记录", "未记录", "饮水、睡眠", "运动"]);
+  assert.equal(days[3].exercise, true);
+  assert.equal(page.data.week.strengthDays, 0);
+  page.openDay({ currentTarget: { dataset: { date: days[2].date } } });
+  assert.equal(page.data.tab, "today");
+  assert.equal(page.data.selectedYear, "2025");
+  assert.equal(page.data.weekday, "周三");
+  assert.equal(page.data.stats.water, 350);
+  assert.equal(page.data.sleepInput, "7.5");
+  assert.equal(h.calls.scroll.at(-1).scrollTop, 0);
+  page.chooseDate({ detail: { value: "2000-01-01" } });
+  assert.deepEqual(page.data.weekDays.map(day => day.disabled), [true, true, true, true, true, false, false]);
+  page.goToday();
+  assert.equal(page.data.isCurrentWeek, true);
+  for (const day of page.data.weekDays) assert.equal(day.disabled, day.date > page.data.today);
+});
+
+test("opening a detail scrolls to that editor without logging a cup or moving input to another date", () => {
+  const h = harness(); const page = h.load();
+  page.toggleDetail(event("water"));
+  assert.equal(h.calls.scroll.at(-1).selector, "#habit-water");
+  assert.equal(page.data.stats.water, 0);
+  page.toggleDetail(event("water"));
+  assert.equal(h.calls.scroll.length, 1);
+  page.addCup();
+  assert.deepEqual(page.data.day.water, [250]);
+  page.toggleDetail(event("exercise"));
+  assert.equal(h.calls.scroll.at(-1).selector, "#habit-exercise");
+  page.input(event("minutesInput", "30"));
+  page.openDay({ detail: { value: shiftDate(dateKey(), -1) } });
+  assert.equal(page.data.minutesInput, "");
+  assert.equal(page.data.details.exercise, false);
+  assert.deepEqual(page.data.day.water, []);
+  page.goToday();
+  assert.deepEqual(page.data.day.water, [250]);
+});
+
+test("night action returns to the wind-down row instead of opening last night's sleep", () => {
+  const h = harness(); const page = h.load();
+  page.updateScene(22); page.actScene();
+  page.updateScene(22); page.actScene();
+  assert.equal(h.calls.scroll.at(-1).selector, "#wind-down");
+  assert.equal(page.data.day.windDown, true);
+  assert.equal(page.data.day.sleep, null);
+  assert.equal(page.data.details.sleep, false);
+});
+
 test("delete confirmation crossing midnight preserves both dates and reports cancellation", () => {
   const RealDate = Date; let clock = new RealDate(2026, 9, 23, 23, 59, 50).getTime();
   global.Date = class extends RealDate { constructor(...args) { super(...(args.length ? args : [clock])); } static now() { return clock; } };

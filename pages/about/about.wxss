@@ -1,4 +1,61 @@
 @import "../../styles/decision.wxss";
-.about-block { padding: 24px 0; border-bottom: 1px solid var(--border-light); }
-.about-block > .decision-subtitle { font-size: 16px; font-weight: 600; }
-.source-links { display: flex; flex-wrap: wrap; margin-top: 16px; gap: 8px; }
+
+.about-page { padding-top: 12px; }
+.about-switch {
+  display: flex;
+  gap: 3px;
+  margin-bottom: 18px;
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--surface-muted);
+}
+.about-page button.about-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 2px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: normal;
+}
+.about-page button.current { background: var(--surface-raised); color: var(--accent); font-weight: 650; }
+.about-block { padding: 18px 0; font-size: 15px; }
+.about-block + .about-block { border-top: 1px solid var(--border-light); }
+.about-heading { font-size: 17px; font-weight: 650; line-height: 1.45; }
+.about-block .decision-paragraph { margin-top: 8px; }
+.method-block { padding: 0; }
+.about-page button.about-method {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: none;
+  min-height: 56px;
+  margin: 0;
+  padding: 14px 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 16px;
+  text-align: left;
+  line-height: 1.5;
+  white-space: normal;
+}
+.about-method .decision-chevron { color: var(--accent); }
+.method-description { display: block; padding-bottom: 18px; line-height: 1.75; }
+.delete-description { display: block; font-size: 14px; }
+.about-page button.delete-button { margin-top: 14px; color: var(--danger); background: var(--surface-raised); }
+.source-links { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 8px; }
+.source-links .decision-link, .about-block .related-link { justify-content: flex-start; padding-right: 0; padding-left: 0; text-align: left; }
+.source-notice { margin: 14px 0; font-size: 13px; }

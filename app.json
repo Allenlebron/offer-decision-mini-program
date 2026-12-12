@@ -13,14 +13,14 @@
   ],
   "window": {
     "navigationBarTitleText": "真涨薪",
-    "navigationBarBackgroundColor": "#061426",
-    "navigationBarTextStyle": "white",
-    "backgroundColor": "#F8FAFC",
+    "navigationBarBackgroundColor": "#F3F8F7",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F3F8F7",
     "backgroundTextStyle": "dark"
   },
   "tabBar": {
-    "color": "#526178",
-    "selectedColor": "#2463FF",
+    "color": "#5B7376",
+    "selectedColor": "#006D66",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [

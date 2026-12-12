@@ -30,19 +30,19 @@ const FIELD_PRESENTATION = {
   },
   salaryMonths: {
     hint: "常见 12、13 或 14 薪",
-    placeholder: "手动填写",
+    placeholder: "填月数",
   },
   guaranteedBonusMonths: {
-    hint: "只填确定发放、且未计入固定发薪的部分",
-    placeholder: "手动填写",
+    hint: "只填固定发薪之外的部分",
+    placeholder: "没有填 0",
   },
   weeklyHours: {
     hint: "按实际工时估算",
-    placeholder: "手动填写",
+    placeholder: "填工时",
   },
   commuteMinutes: {
-    hint: "单程；远程办公选 0",
-    placeholder: "手动填写",
+    hint: "远程办公填 0",
+    placeholder: "填时长",
   },
   socialInsuranceBase: {
     hint: "每月 · 按公司实际申报",

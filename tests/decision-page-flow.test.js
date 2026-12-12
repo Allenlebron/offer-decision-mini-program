@@ -348,6 +348,18 @@ test("corrupt or unavailable checklist storage is disclosed without silently del
 test("source page copies only known public links, confirms complete clear", () => {
   const h = harness(); saveDraft("rent", EXAMPLES.rent, true, 0); saveDraft("budget", EXAMPLES.budget, true, 0);
   const about = h.load("about");
+  assert.equal(about.data.section, "privacy");
+  about.changeSection({ currentTarget: { dataset: { section: "methods" } } });
+  assert.equal(about.data.section, "methods");
+  const toggle = id => about.toggleMethod({ currentTarget: { dataset: { id } } });
+  toggle("offer");
+  assert.equal(about.data.expandedMethod, "offer");
+  toggle("budget");
+  assert.equal(about.data.expandedMethod, "budget");
+  toggle("budget");
+  assert.equal(about.data.expandedMethod, "");
+  about.changeSection({ currentTarget: { dataset: { section: "sources" } } });
+  assert.equal(about.data.section, "sources");
   about.copySource({ currentTarget: { dataset: { id: "project" } } });
   about.copySource({ currentTarget: { dataset: { id: "private://12345" } } });
   assert.deepEqual(h.calls.copied, ["https://github.com/eternity4719/HowToLiveBetter"]);

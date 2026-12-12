@@ -1,446 +1,213 @@
 .calculator-page {
   box-sizing: border-box;
   max-width: 560px;
-  padding: 14px 16px calc(112px + env(safe-area-inset-bottom));
+  padding: 0 18px calc(134px + env(safe-area-inset-bottom));
   margin: 0 auto;
-  background: var(--surface-light);
-  color: var(--text-primary);
 }
 
-.page-toolbar,
-.local-badge,
-.job-switcher,
-.job-tab,
-.entry-note,
-.field-main,
-.field-control,
-.group-title,
-.undo-banner,
-.guide-toggle,
-.preview-card,
-.submit-actions,
-.submit-bar-inner {
-  display: flex;
-  align-items: center;
-}
-
-.page-toolbar,
-.field-main,
-.undo-banner,
-.guide-toggle {
-  justify-content: space-between;
-}
-
-.page-toolbar {
-  min-height: 44px;
-}
-
-.local-badge {
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.example-button,
-.remove-button,
-.undo-button,
-.clear-data-button {
-  width: auto;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 4px;
-  margin: 0;
-  background: transparent;
-  color: var(--accent-strong);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 44px;
-}
-
-.text-button-active,
-.remove-button-active,
-.undo-button-active {
-  opacity: 0.62;
-}
-
-.job-switcher {
-  gap: 4px;
-  padding: 4px;
-  margin-top: 10px;
-  border-radius: 12px;
-  background: var(--surface-muted);
-}
-
-.job-tab {
-  width: auto;
-  min-width: 0;
-  min-height: 44px;
-  flex: 1;
-  gap: 4px;
-  justify-content: center;
-  padding: 0 5px;
-  margin: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.job-tab-selected {
-  background: var(--accent);
-  color: var(--text-on-dark);
-}
-
-.job-tab-active,
-.submit-button-active,
-.back-step-button-active {
-  transform: scale(0.985);
-}
-
-.job-tab-check {
-  color: currentColor;
-  font-size: 13px;
-}
-
-.job-tab-count {
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-
-.job-tab-selected .job-tab-count {
-  color: var(--text-on-dark);
-}
-
-.add-job-tab {
-  white-space: nowrap;
-}
-
-.entry-note {
-  min-height: 46px;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--accent-soft);
-  color: var(--text-primary);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.entry-note > text {
-  min-width: 0;
-  flex: 1;
-}
-
-.info-mark {
-  display: flex;
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--accent);
-  border-radius: 50%;
-  color: var(--accent-strong);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.form-alert {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 10px 12px;
-  margin-bottom: 12px;
-  border: 1px solid var(--border-error);
-  border-radius: 10px;
-  background: var(--surface-error);
-  color: var(--danger);
-  font-size: 13px;
-}
-
-.form-alert-title {
-  font-weight: 700;
-}
-
-.field-group + .field-group {
-  margin-top: 22px;
-}
-
-.group-title {
-  margin-bottom: 8px;
-  color: var(--text-primary);
-  font-size: 17px;
-  font-weight: 650;
-}
-
-.field-card {
-  overflow: hidden;
-  border: 1px solid var(--border-light);
-  border-radius: 12px;
-  background: var(--surface-raised);
-}
-
-.field-row {
-  padding: 13px 12px 11px;
-  border-top: 1px solid var(--surface-muted);
-}
-
-.field-row:first-child {
-  border-top: 0;
-}
-
-.field-main {
-  min-height: 44px;
-  gap: 10px;
-}
-
-.field-copy {
-  min-width: 95px;
-  flex: 1;
-}
-
-.field-label,
-.field-hint {
-  display: block;
-}
-
-.field-label {
-  color: var(--text-primary);
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.field-hint {
-  margin-top: 2px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  line-height: 1.35;
-}
-
-.field-control {
-  min-width: 150px;
-  flex: 0 1 170px;
-  gap: 4px;
-  justify-content: flex-end;
-}
-
-.field-suffix {
-  flex: 0 0 auto;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.field-input {
-  width: 72px;
-  min-width: 0;
-  height: 44px;
-  padding: 0 10px;
-  border: 1px solid var(--border-light);
-  border-radius: 8px;
-  background: var(--surface-raised);
-  color: var(--text-primary);
-  font-size: 16px;
-  font-weight: 650;
-  line-height: 44px;
-  text-align: right;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.field-input-salary {
-  width: 104px;
-}
-
-.field-input-money {
-  width: 96px;
-}
-
-.field-input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-glow);
-  color: var(--accent-strong);
-}
-
-.clear-field-button {
-  display: flex;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  margin: 0;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 20px;
-  font-weight: 400;
-  line-height: 44px;
-}
-
-.clear-field-button-active {
-  color: var(--accent);
-}
-
-.field-error {
-  display: block;
-  margin-top: 6px;
-  color: var(--danger);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.field-row-error {
-  background: var(--surface-error-soft);
-}
-
-.field-row-error .field-input {
-  color: var(--danger);
-}
-
-.benefit-section {
-  overflow: hidden;
-  border: 1px solid var(--border-light);
-  border-radius: 12px;
-  background: var(--surface-raised);
-}
-
-.benefit-toggle {
+.calculator-page button {
   box-sizing: border-box;
   display: flex;
-  width: 100%;
-  min-height: 52px;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 12px;
-  margin: 0;
-  background: transparent;
-  color: var(--text-primary);
-  line-height: 1.2;
-  text-align: left;
-}
-
-.benefit-section-open .benefit-toggle {
-  border-bottom: 1px solid var(--surface-muted);
-}
-
-.benefit-toggle-active {
-  background: var(--surface-light);
-}
-
-.benefit-copy {
-  display: block;
-}
-
-.benefit-title {
-  display: block;
-  min-width: 0;
-  flex: 1;
-  font-size: 17px;
-  font-weight: 650;
-  line-height: 1.35;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.benefit-copy {
-  padding: 9px 12px;
-  background: var(--surface-light);
-  color: var(--text-secondary);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.benefit-toggle-meta {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 8px;
-}
-
-.benefit-state {
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.benefit-chevron {
-  width: 24px;
-  color: var(--text-secondary);
-  font-size: 22px;
-  font-weight: 400;
-  line-height: 1;
-  text-align: center;
-  transform: rotate(0deg);
-}
-
-.benefit-chevron-open {
-  transform: rotate(90deg);
-}
-
-.undo-banner {
+  justify-content: center;
+  width: auto;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 12px;
-  margin-top: 12px;
-  border: 1px solid var(--border-light);
-  border-radius: 10px;
-  background: var(--surface-raised);
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
-.guide-section {
-  margin-top: 18px;
-  border-top: 1px solid var(--border-light);
-  border-bottom: 1px solid var(--border-light);
-}
-
-.guide-toggle {
-  width: 100%;
-  min-height: 50px;
-  padding: 0;
   margin: 0;
+  padding: 0;
+  border-radius: 0;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--accent);
   font-size: 14px;
   font-weight: 600;
-  text-align: left;
+  line-height: 1.4;
 }
 
-.guide-toggle-active {
-  color: var(--accent-strong);
+.page-toolbar, .job-switcher, .entry-instruction, .field-main,
+.field-control, .benefit-toggle, .benefit-toggle-meta, .undo-banner,
+.aux-actions, .preview-card, .submit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
-
-.guide-content {
-  padding: 0 0 12px;
-}
-
-.guide-content text {
-  display: block;
+.local-badge, .entry-instruction, .entry-note, .field-hint,
+.benefit-state, .benefit-copy, .guide-content, .preview-label {
   color: var(--text-secondary);
   font-size: 13px;
-  line-height: 1.65;
+  line-height: 1.5;
 }
-
-.guide-content text + text {
-  margin-top: 5px;
+.text-button-active, .remove-button-active, .undo-button-active,
+.guide-toggle-active, .clear-data-button-active, .clear-field-button-active {
+  opacity: .6;
 }
-
-.clear-data-button {
-  display: block;
-  margin: 8px auto 0;
+.entry-note, .form-alert, .undo-banner {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+}
+.job-switcher {
+  gap: 3px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface-muted);
+}
+.calculator-page button.job-tab {
+  width: 0;
+  min-width: 0;
+  flex: 1 1 0;
+  gap: 5px;
+  border-radius: 10px;
   color: var(--text-secondary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  white-space: nowrap;
 }
-
-.clear-data-button-active {
+.calculator-page button.job-tab-selected {
+  background: var(--surface-raised);
+  color: var(--accent);
+  font-weight: 700;
+}
+.job-tab-count {
+  font-size: 12px;
+  font-weight: 500;
+}
+.job-tab-check {
+  width: 8px;
+  height: 4px;
+  margin-top: -3px;
+  border-bottom: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+.job-tab-active, .submit-button-active, .back-step-button-active { transform: scale(.98); }
+.entry-instruction {
+  min-height: 44px;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.entry-instruction > text { flex: 1; min-width: 0; }
+.calculator-page button.remove-button { color: var(--danger); }
+.form-alert, .field-row-error {
+  background: var(--surface-error);
   color: var(--danger);
 }
+.form-alert-title { display: block; font-weight: 650; }
+
+.field-group + .field-group { margin-top: 22px; }
+.group-title, .benefit-title {
+  font-size: 17px;
+  line-height: 1.45;
+  font-weight: 650;
+}
+.group-title { margin: 0 0 9px 2px; }
+.field-card, .benefit-section {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--surface-raised);
+}
+.field-row {
+  padding: 11px 2px 11px 15px;
+}
+.field-row + .field-row { border-top: 1px solid var(--border-light); }
+.field-main { gap: 8px; }
+.field-copy { min-width: 0; flex: 1; }
+.field-label, .field-hint, .field-error { display: block; }
+.field-label {
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+.field-hint { margin-top: 2px; font-size: 12px; }
+.field-control {
+  flex: 0 0 54%;
+  min-width: 0;
+  gap: 5px;
+}
+.field-input {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: 44px;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--border-medium);
+  color: var(--text-primary);
+  font-size: 17px;
+  line-height: 44px;
+  font-weight: 600;
+  text-align: right;
+}
+.field-input:focus {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.field-suffix { color: var(--text-secondary); font-size: 13px; }
+.calculator-page button.clear-field-button, .clear-space {
+  width: 44px;
+  flex: 0 0 44px;
+}
+.clear-mark {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--surface-muted);
+}
+.clear-mark::before, .clear-mark::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 7px;
+  width: 8px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--text-secondary);
+  transform: rotate(45deg);
+}
+.clear-mark::after { transform: rotate(-45deg); }
+.field-wide { flex-direction: column; align-items: stretch; gap: 0; }
+.field-wide .field-control { flex: none; width: 100%; }
+.field-error {
+  padding-right: 12px;
+  margin-top: 5px;
+  color: var(--danger);
+  font-size: 13px;
+}
+.field-row-error .field-input { color: var(--danger); border-color: var(--danger); }
+.benefit-toggle {
+  min-height: 56px;
+  padding: 0 18px 0 15px;
+}
+.benefit-toggle-meta { gap: 12px; }
+.benefit-chevron {
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--text-secondary);
+  border-bottom: 1.5px solid var(--text-secondary);
+  transform: rotate(45deg) translate(-1px, -1px);
+  transition: transform 180ms ease-out;
+}
+.benefit-chevron-open { transform: rotate(225deg) translate(-1px, -1px); }
+.benefit-toggle-active { background: var(--surface-muted); }
+.benefit-copy {
+  display: block;
+  padding: 0 15px 12px;
+  border-bottom: 1px solid var(--border-light);
+}
+.undo-banner { margin-top: 15px; padding: 0 14px; }
+.guide-section { margin-top: 12px; border-bottom: 1px solid var(--border-light); }
+.calculator-page button.guide-toggle {
+  width: 100%;
+  min-height: 50px;
+  justify-content: space-between;
+  color: var(--text-primary);
+}
+.guide-content { padding: 0 0 14px; }
+.guide-content text { display: block; }
+.guide-content text + text { margin-top: 6px; }
+.aux-actions { flex-wrap: wrap; margin-top: 8px; }
+.calculator-page button.clear-data-button { color: var(--text-secondary); font-size: 13px; font-weight: 500; }
 
 .submit-bar {
   position: fixed;
@@ -448,166 +215,60 @@
   bottom: 0;
   left: 0;
   z-index: 10;
-  padding: 7px 14px calc(8px + env(safe-area-inset-bottom));
+  padding: 10px 18px calc(10px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border-light);
   background: var(--surface-raised);
 }
-
-.submit-bar-inner {
-  width: 100%;
-  max-width: 560px;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0 auto;
-}
-
-.preview-card {
-  width: 100%;
-  min-width: 0;
-  min-height: 20px;
-  flex: 0 0 auto;
-  justify-content: center;
-  gap: 12px;
-  background: transparent;
-}
-
+.submit-bar-inner { max-width: 524px; margin: 0 auto; }
+.preview-card { gap: 10px; margin-bottom: 10px; }
 .preview-item {
-  min-width: 0;
   display: flex;
-  flex: 0 1 auto;
-  align-items: baseline;
-  gap: 5px;
-  padding: 0;
-}
-
-.preview-label,
-.preview-value {
-  display: block;
-}
-
-.preview-label {
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.preview-value {
-  color: var(--accent-strong);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-
-.preview-divider {
-  width: 1px;
-  height: 12px;
-  background: var(--border-light);
-}
-
-.submit-actions {
-  width: 100%;
+  flex: 1 1 0;
   min-width: 0;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 6px;
 }
-
-.back-step-button,
-.submit-button {
-  box-sizing: border-box;
-  width: auto;
-  min-height: 52px;
-  padding: 0 16px;
-  margin: 0;
-  border-radius: 8px;
+.preview-label { font-size: 12px; }
+.preview-value {
   font-size: 14px;
   font-weight: 650;
-  line-height: 52px;
+  color: var(--accent);
   white-space: nowrap;
 }
-
-.back-step-button {
-  flex: 0 0 84px;
-  border: 0;
+.preview-divider { width: 1px; height: 14px; background: var(--border-medium); }
+.submit-actions { gap: 10px; }
+.calculator-page button.back-step-button, .calculator-page button.submit-button {
+  min-width: 0;
+  min-height: 50px;
+  border-radius: 13px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.calculator-page button.back-step-button {
+  flex: 0 0 30%;
+  width: 30%;
   background: var(--surface-muted);
   color: var(--text-primary);
 }
-
-.back-step-button-active {
-  background: var(--border-light);
-}
-
-.submit-button {
+.calculator-page button.submit-button {
   width: 0;
-  min-width: 0;
   flex: 1 1 0;
+  color: #fff;
   background: var(--accent);
-  color: var(--text-on-dark);
 }
-
-.submit-button[disabled] {
-  opacity: 0.58;
-}
-
-/* Native style:v2 assigns a fixed width unless these layout rules win. */
-.calculator-page button.job-tab,
-.calculator-page button.submit-button { width: 0; margin-left: 0; margin-right: 0; }
-.calculator-page button.back-step-button { width: 84px; margin-left: 0; margin-right: 0; }
-.calculator-page button.clear-field-button { width: 44px; flex: 0 0 44px; margin-left: 0; margin-right: 0; }
-.calculator-page button.guide-toggle { width: 100%; margin-left: 0; margin-right: 0; }
-.calculator-page button.example-button,
-.calculator-page button.remove-button,
-.calculator-page button.undo-button { width: auto; margin-left: 0; margin-right: 0; }
-.calculator-page button.clear-data-button { width: auto; }
+.calculator-page button.submit-button[disabled] { opacity: .58; }
 
 @media (max-width: 360px) {
-  .calculator-page {
-    padding-right: 12px;
-    padding-left: 12px;
-  }
-
-  .submit-bar {
-    padding-right: 12px;
-    padding-left: 12px;
-  }
-
-  .field-copy {
-    min-width: 0;
-  }
-
-  .field-main {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-  }
-
-  .field-control {
-    min-width: 0;
-    width: 100%;
-    flex: 0 0 auto;
-  }
-
-  .field-input,
-  .field-input-salary,
-  .field-input-money {
-    width: 0;
-    flex: 1;
-  }
-
-  .benefit-content .field-copy {
-    min-width: 96px;
-  }
-
-  .benefit-content .field-label {
-    font-size: 13px;
-    white-space: nowrap;
-  }
-
-  .benefit-toggle {
-    gap: 8px;
-  }
-
-  .job-tab {
-    padding-right: 3px;
-    padding-left: 3px;
-  }
+  .calculator-page, .submit-bar { padding-right: 12px; padding-left: 12px; }
+  .calculator-page button.job-tab { gap: 3px; font-size: 13px; }
+  .field-row { padding-left: 12px; padding-right: 0; }
+  .field-main { gap: 5px; }
+  .field-control { gap: 3px; flex-basis: 56%; }
+  .field-wide .field-control { flex: none; }
+  .field-input { padding: 0 1px; font-size: 16px; }
+  .field-label { font-size: 14px; }
+  .preview-card { gap: 4px; }
+  .preview-item { column-gap: 4px; }
 }

@@ -1,6 +1,5 @@
 <view class="page-shell result-page">
   <view wx:if="{{empty}}" class="empty-state">
-    <text class="empty-kicker">暂无结果</text>
     <view class="empty-title" role="heading" aria-level="1">先完成一次对比</view>
     <text class="empty-copy">填入两份工作的收入和时间，即可查看结果。</text>
     <button class="primary-button" bindtap="backToCalculator" hover-class="primary-button-active">开始填写</button>
@@ -9,18 +8,13 @@
   <block wx:else>
     <view class="result-content">
       <view class="result-hero">
-        <view class="privacy-row">
-          <view class="privacy-badge">{{storageNotice ? '本机计算 · 未保存完整' : '本机保存 · 不上传'}}</view>
-          <text class="result-index mono-data">{{resultCards.length}} 份数据</text>
-        </view>
-        <text class="result-kicker">{{comparisonTitle}}</text>
-        <text wx:if="{{isExample}}" class="result-note">当前包含示例数据，不代表你的实际情况。</text>
-        <text wx:if="{{storageNotice}}" class="result-note" role="status">{{storageNotice}}</text>
-        <view class="result-title" role="heading" aria-level="1">{{summaryTitle}}</view>
-        <text class="result-note">综合价值包含税前保证收入和公司公积金年缴。</text>
+        <view class="result-title" role="heading" aria-level="1">{{displaySummary}}</view>
+        <text class="result-note">{{missingFund ? '仅比较已填项目，部分公司公积金未计入。' : '年综合价值包含税前保证收入和公司公积金年缴。'}}</text>
+        <text wx:if="{{isExample}}" class="result-note example-note">含示例数据，不代表你的实际情况。</text>
+        <text wx:if="{{storageNotice}}" class="result-note warning-note" role="status">{{storageNotice}}</text>
       </view>
 
-      <view class="comparison-table result-count-{{resultCards.length}}" aria-label="{{comparisonTitle}}数据表">
+      <view class="comparison-table result-count-{{resultCards.length}} {{longValues ? 'long-values' : ''}}" aria-label="{{comparisonTitle}}数据表">
         <view class="table-row table-header-row">
           <view class="table-label-cell"></view>
           <view
@@ -30,8 +24,6 @@
             class="table-data-cell table-header-cell column-{{card.id}}"
           >
             <text class="column-title">{{card.title}}</text>
-            <text wx:if="{{card.annualLeader}}" class="leader-tag leader-tag-annual">{{card.annualLeaderLabel}}</text>
-            <text wx:if="{{card.hourlyLeader}}" class="leader-tag leader-tag-hourly">{{card.hourlyLeaderLabel}}</text>
           </view>
         </view>
 
@@ -47,15 +39,21 @@
             wx:key="id"
             wx:for-item="cell"
             class="table-data-cell mono-data column-{{cell.id}} {{cell.highlighted ? 'table-value-leading' : ''}}"
-            aria-label="{{cell.a11yLabel}}"
-          >{{cell.value}}</view>
+            aria-label="{{cell.a11yLabel}}{{cell.leadLabel ? '，' + cell.leadLabel : ''}}"
+          >
+            <text>{{cell.value}}</text>
+            <view wx:if="{{row.metric === 'annual' || row.metric === 'hourly'}}" class="meter" aria-hidden="true">
+              <view class="meter-fill" style="width: {{cell.barPercent}}%;"></view>
+            </view>
+            <text wx:if="{{cell.leadLabel}}" class="leader-tag">{{cell.leadLabel}}</text>
+          </view>
         </view>
       </view>
 
       <view wx:if="{{hasBenefits}}" class="benefit-comparison-section">
         <text class="section-title">五险一金</text>
         <text class="benefit-note">基数和比例填写完整后，公司公积金年缴会计入综合价值和综合时薪。</text>
-        <view class="comparison-table benefit-comparison-table result-count-{{resultCards.length}}" aria-label="{{comparisonTitle}}五险一金数据表">
+        <view class="comparison-table benefit-comparison-table result-count-{{resultCards.length}} {{longValues ? 'long-values' : ''}}" aria-label="{{comparisonTitle}}五险一金数据表">
           <view class="table-row table-header-row benefit-header-row">
             <view class="table-label-cell"></view>
             <view
@@ -102,14 +100,15 @@
         hover-class="break-even-button-active"
       >
         <text>查看关键反超条件</text>
-        <text aria-hidden="true">›</text>
+        <view class="next-mark" aria-hidden="true"></view>
       </button>
 
-      <button class="break-even-button" bindtap="openChecks" hover-class="break-even-button-active"><text>数字之外，决定前再核对</text><text aria-hidden="true">›</text></button>
+      <button class="break-even-button check-button" bindtap="openChecks" hover-class="break-even-button-active"><text>决定前，核对工作条件</text><view class="next-mark" aria-hidden="true"></view></button>
 
       <view class="result-footer">
         <text>综合价值 = 税前保证收入 + 公司公积金年缴。</text>
         <text>按 48 个工作周和 240 个通勤日估算；未计个税、个人扣款、公司五险及浮动收入。</text>
+        <text>{{storageNotice ? '本机计算，未完整保存。' : '数据仅保存在本机。'}}分享不含个人数据。</text>
         <button class="clear-button" bindtap="clearLocalData" hover-class="clear-button-active">清除本机数据</button>
       </view>
     </view>
@@ -117,7 +116,7 @@
     <view class="result-action-bar">
       <view class="result-action-inner">
         <button class="edit-button" bindtap="editConditions" hover-class="edit-button-active">修改条件</button>
-        <button class="share-button" open-type="share" hover-class="share-button-active">分享给朋友</button>
+        <button class="share-button" open-type="share" hover-class="share-button-active" aria-label="分享给朋友，不含个人数据">分享给朋友</button>
       </view>
     </view>
   </block>

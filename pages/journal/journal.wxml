@@ -1,24 +1,62 @@
 <view class="journal-page">
-  <view wx:if="{{status !== 'ready'}}" class="journal-error"><view>记录暂时无法读取</view><text>原有数据未被覆盖。</text><button bindtap="load">重新读取</button></view>
+  <view wx:if="{{status !== 'ready'}}" class="journal-blocked" role="alert">
+    <view class="section-title">记录暂时无法读取</view>
+    <text class="note">原有数据未被覆盖。</text>
+    <button class="journal-action" bindtap="load">重新读取</button>
+  </view>
   <block wx:else>
     <view class="journal-sheet">
-      <view class="journal-masthead"><text>三件小事 / 生活周刊</text><text>本机记录</text></view>
-      <text class="journal-period">{{journal.start}} — {{journal.end}}</text>
-      <view class="journal-title">这一周，<view>{{titles[titleIndex]}}。</view></view>
-      <text class="journal-intro">{{journal.recordedDays ? '有 ' + journal.recordedDays + ' 天，你留下了日常的小片段。' : '还没有实际记录。从一件小事开始，就很好。'}}</text>
-      <view wx:for="{{journal.facts}}" wx:key="index" class="journal-fact">{{item}}</view>
-      <view class="journal-signature">薄肌 · 大水 · 大睡<text>记录生活，不给健康打分。</text></view>
+      <view class="journal-cover">
+        <image class="coast-art" src="/images/coast.jpg" mode="widthFix" aria-hidden="true" />
+        <view class="journal-title" role="heading" aria-level="1">这一周，<view>{{titles[titleIndex]}}。</view></view>
+      </view>
+      <view class="journal-body">
+        <view class="journal-period mono-data">
+          <text>{{journal.start}} — {{journal.end}}</text>
+          <text class="record-count">{{journal.recordedDays ? '记录了 ' + journal.recordedDays + ' 天' : '还没有记录'}}</text>
+        </view>
+        <view class="week-strip">
+          <view wx:for="{{journal.days}}" wx:key="date" class="week-day" aria-label="{{item.date}}，{{item.recorded ? '有记录' : '无记录'}}">
+            <text class="weekday">{{item.weekday}}</text>
+            <text class="day-number mono-data {{item.recorded ? 'marked' : ''}}">{{item.number}}</text>
+          </view>
+        </view>
+        <view wx:if="{{journal.recordedDays}}" class="journal-rows">
+          <view wx:for="{{journal.rows}}" wx:key="label" class="journal-row">
+            <view>{{item.label}}<text wx:if="{{item.note}}" class="row-note">{{item.note}}</text></view>
+            <view class="row-value mono-data">{{item.value}}<text class="row-unit">{{item.unit}}</text></view>
+          </view>
+        </view>
+        <view wx:else class="journal-empty">记下一杯水、一次运动或一晚睡眠，这一页就有了第一笔。</view>
+      </view>
     </view>
+    <text class="note footnote">只统计实际记录，空白不算 0。周刊不作健康评价。</text>
     <view class="share-settings">
-      <view class="share-title">留一页，也可以分享一页</view>
-      <picker mode="selector" range="{{titles}}" value="{{titleIndex}}" bindchange="chooseTitle"><view class="share-choice" aria-role="button" aria-label="选择封面心情，当前{{titles[titleIndex]}}"><text>封面心情</text><text>{{titles[titleIndex]}} ⌄</text></view></picker>
-      <view class="share-choice"><text>分享卡包含本周记录</text><switch checked="{{includeFacts}}" color="#2463FF" bindchange="chooseFacts" aria-label="分享卡包含个人本周记录，默认关闭" /></view>
-      <text class="share-note">默认只分享生活态度，不带个人数值。开启后，仅在你预览并主动分享时发送图片；接收者无法读取你的本机记录。</text>
-      <button class="preview-button" bindtap="createPreview" loading="{{generating}}" disabled="{{generating}}">{{preview ? '重新生成分享预览' : '生成分享预览'}}</button>
+      <view class="section-title" role="heading" aria-level="2">分享这周的心情</view>
+      <view class="share-fields">
+        <picker mode="selector" range="{{titles}}" value="{{titleIndex}}" bindchange="chooseTitle">
+          <view class="share-choice" aria-role="button" aria-label="选择封面心情，当前{{titles[titleIndex]}}">
+            <text>封面心情</text>
+            <view class="title-choice">{{titles[titleIndex]}}<view class="chevron" aria-hidden="true"></view></view>
+          </view>
+        </picker>
+        <view class="share-choice with-switch">
+          <text>分享卡包含本周记录</text>
+          <switch checked="{{includeFacts}}" color="#006D66" bindchange="chooseFacts" aria-label="分享卡包含个人本周记录，默认关闭" />
+        </view>
+      </view>
+      <text class="note privacy" aria-live="polite">{{includeFacts ? '好友将看到本周日期和记录汇总，无法读取本机明细。请先预览，再确认分享。' : '只分享封面心情，不含日期和个人记录。生成预览不会发送给好友。'}}</text>
+      <button class="journal-action {{preview ? 'secondary' : ''}}" bindtap="createPreview" loading="{{generating}}" disabled="{{generating}}" hover-class="action-pressed">{{generating ? '正在生成' : preview ? '重新生成预览' : '生成分享预览'}}</button>
       <view wx:if="{{error}}" class="journal-error" role="alert">{{error}}</view>
-      <block wx:if="{{preview}}"><text class="share-note">将分享下方这张图片，请确认内容。</text><image class="share-preview" src="{{preview}}" mode="widthFix" aria-label="即将分享的生活周刊图片" /><button class="share-button" open-type="share">确认，分享这一页</button></block>
+      <view wx:if="{{preview}}" id="share-preview" class="share-preview">
+        <view class="section-title">好友将看到这张图</view>
+        <text wx:if="{{includeFacts}}" class="note warning">图片包含日期和本周记录汇总。</text>
+        <view class="share-frame">
+          <image class="share-image" src="{{preview}}" data-src="{{preview}}" bindload="showPreview" mode="aspectFit" aria-label="周刊分享图，{{titles[titleIndex]}}，{{includeFacts ? '包含本周日期和记录汇总' : '不含个人记录'}}" />
+        </view>
+        <button class="journal-action" open-type="share" hover-class="action-pressed">确认分享给好友</button>
+      </view>
     </view>
-    <text class="share-note">仅按填写记录汇总，空白不算 0。不推断作息规律、身体变化或健康效果。</text>
     <canvas type="2d" id="journal-canvas" class="poster-canvas" aria-hidden="true"></canvas>
   </block>
 </view>

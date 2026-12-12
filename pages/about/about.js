@@ -2,8 +2,20 @@ const { SOURCES, METHOD_NOTES, CONTENT_NOTICE, PRIVACY_SECTIONS, getPublicSource
 const { clearAllData } = require("../../utils/decision-storage");
 const { enableShareMenu, scenarioShare } = require("../../utils/share");
 Page({
-  data: { sources: SOURCES, methods: METHOD_NOTES, contentNotice: CONTENT_NOTICE, privacy: PRIVACY_SECTIONS },
+  data: {
+    sources: SOURCES, methods: METHOD_NOTES, contentNotice: CONTENT_NOTICE, privacy: PRIVACY_SECTIONS,
+    sections: [{ id: "privacy", title: "数据隐私" }, { id: "methods", title: "计算口径" }, { id: "sources", title: "参考来源" }],
+    section: "privacy", expandedMethod: "",
+  },
   onLoad() { enableShareMenu(); },
+  changeSection(event) {
+    const section = event.currentTarget.dataset.section;
+    if (this.data.sections.some((item) => item.id === section)) this.setData({ section });
+  },
+  toggleMethod(event) {
+    const id = event.currentTarget.dataset.id;
+    if (METHOD_NOTES.some((item) => item.id === id)) this.setData({ expandedMethod: this.data.expandedMethod === id ? "" : id });
+  },
   copySource(event) {
     const data = getPublicSourceUrl(event.currentTarget.dataset.id);
     if (!data) return;

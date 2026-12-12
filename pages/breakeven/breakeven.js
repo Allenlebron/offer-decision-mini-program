@@ -44,6 +44,7 @@ function buildScenario(leftJob, rightJob, index) {
     winner,
     challengerJob: { ...challengerJob },
     extraBonusText: `+${formatMinimum(extraBonusMonths)}个月`,
+    canReduceHours: weeklyHoursReduction !== null,
     hoursReductionText:
       weeklyHoursReduction === null
         ? "仅靠工时无法追平"

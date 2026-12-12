@@ -130,6 +130,35 @@ test("journal share preview omits facts by default and includes them only after 
   page.chooseFacts(event(false)); assert.equal(page.onShareAppMessage({ from: "button" }).imageUrl, "/images/share-habits.png");
 });
 
+test("journal waits for the illustration, drops revoked renders and falls back if it cannot load", () => {
+  let state = updateDay(empty(), "2026-01-05", "plan", "rest");
+  state = updateDay(state, "2026-01-06", "exercise", { type: "游泳", minutes: 45 });
+  const h = harness(state); const page = h.load("journal", { date: "2026-01-07" });
+  assert.deepEqual(page.data.journal.rows, [{ label: "运动时长", value: 45, unit: "分钟" }]);
+  assert.deepEqual(page.data.journal.days.filter(day => day.recorded).map(day => day.date), ["2026-01-06"]);
+  const images = [];
+  h.canvas.createImage = () => { const image = {}; images.push(image); return image; };
+  const request = () => { page.createPreview(); h.calls.queries.shift()([{ node: h.canvas }]); };
+  page.chooseFacts(event(true)); request();
+  assert.equal(images[0].src, "/images/coast.jpg");
+  page.chooseFacts(event(false)); request();
+  images[0].onload();
+  assert.equal(h.calls.exports.length, 0);
+  images[1].onerror();
+  assert.equal(h.calls.text.some(value => value.includes("45")), false);
+  h.calls.exports.shift().success({ tempFilePath: "wxfile://fallback.png" });
+  assert.equal(page.data.preview, "wxfile://fallback.png");
+  const scroll = [];
+  wx.pageScrollTo = options => scroll.push(options.selector);
+  page.showPreview({ currentTarget: { dataset: { src: "wxfile://old.png" } } });
+  assert.deepEqual(scroll, []);
+  page.showPreview({ currentTarget: { dataset: { src: page.data.preview } } });
+  assert.deepEqual(scroll, ["#share-preview"]);
+  page.chooseFacts(event(true)); request(); images[2].onload();
+  assert.equal(h.calls.text.some(value => value.includes("45")), true);
+  assert.equal(h.calls.exports.length, 1);
+});
+
 test("stale private preview callbacks cannot restore a revoked share image; export failures can retry", () => {
   const h = harness(); const page = h.load("journal", { date: "bad" });
   assert.equal(page.date, dateKey()); page.chooseFacts(event(true)); page.createPreview();

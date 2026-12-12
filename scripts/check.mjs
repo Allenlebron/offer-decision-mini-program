@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import data from "../utils/decision-data.js";
 
 const root = process.cwd();
 const appConfig = JSON.parse(readFileSync(join(root, "app.json"), "utf8"));
@@ -16,6 +17,18 @@ for (const folder of ["assets", "docs", "tests", "scripts", "writing-workspace",
 readFileSync(join(root, "images/share-entry.png"));
 readFileSync(join(root, "images/share-celebration.png"));
 readFileSync(join(root, "images/share-habits.png"));
+for (const print of ["coast", "railway"]) {
+  const file = readFileSync(join(root, "images", print + ".jpg"));
+  assert.equal(file.readUInt16BE(0), 0xffd8, print + " must be a JPEG");
+}
+for (const name of ["water", "sleep", "exercise", "check", ...Object.keys(data.SCENARIOS)]) {
+  assert.match(readFileSync(join(root, "images/icons", name + ".svg"), "utf8"), /<svg\b/);
+}
+const imageRoot = join(root, "images");
+const imageBytes = readdirSync(imageRoot, { recursive: true })
+  .filter((file) => /\.(jpg|jpeg|png|svg|webp|gif)$/i.test(file))
+  .reduce((bytes, file) => bytes + statSync(join(imageRoot, file)).size, 0);
+assert.ok(imageBytes <= 200 * 1024, "Packaged images exceed the WeChat 200 KB media budget");
 assert.deepEqual(appConfig.pages, [
   "pages/habits/habits",
   "pages/journal/journal",

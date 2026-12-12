@@ -113,6 +113,14 @@ test("runs the real calculator and result page flow", () => {
   result.onLoad();
   assert.equal(result.data.empty, false);
   assert.equal(result.data.resultCards.length, 3);
+  const [annual, cash, hourly] = result.data.comparisonRows;
+  assert.equal(annual.cells[1].barPercent, 100);
+  assert.equal(annual.cells[1].leadLabel, "价值领先");
+  assert.equal(hourly.cells[2].barPercent, 100);
+  assert.equal(hourly.cells[2].leadLabel, "时薪领先");
+  assert.ok(hourly.cells[1].barPercent > 0 && hourly.cells[1].barPercent < 100);
+  assert.equal(cash.cells[1].barPercent, undefined);
+  assert.equal(result.data.displaySummary, result.data.summaryTitle);
   assert.equal(result.data.hasBenefits, true);
   assert.equal(result.data.benefitRows[3].cells[0].value, "3.6万");
   assert.equal(
@@ -156,6 +164,7 @@ test("runs the real calculator and result page flow", () => {
   assert.equal(breakEven.data.activeScenario.title, "Offer A 要追平 Offer B");
   assert.equal(breakEven.data.activeScenario.extraBonusText, "+5.8个月");
   assert.equal(breakEven.data.activeScenario.hoursReductionText, "−18.6小时");
+  assert.equal(breakEven.data.activeScenario.canReduceHours, true);
 
   breakEven.changeBonus({ detail: { value: 5.8 } });
   assert.equal(breakEven.data.caughtUp, true);

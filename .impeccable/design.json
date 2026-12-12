@@ -1,136 +1,530 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-07-18T00:00:00.000Z",
-  "title": "Design System: 真涨薪微信小程序",
+  "generatedAt": "2026-12-12T10:23:53Z",
+  "title": "Design System: 真涨薪 · 晴海日历",
   "extensions": {
     "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "深海松绿",
+        "canonical": "#006d66",
+        "tonalRamp": [
+          "oklch(15% 0.0841 187.08)",
+          "oklch(26% 0.0841 187.08)",
+          "oklch(38% 0.0841 187.08)",
+          "oklch(49% 0.0841 187.08)",
+          "oklch(61% 0.0841 187.08)",
+          "oklch(72% 0.0841 187.08)",
+          "oklch(84% 0.0841 187.08)",
+          "oklch(95% 0.0841 187.08)"
+        ]
+      },
+      "accent-strong": {
+        "role": "primary",
+        "displayName": "墨绿",
+        "canonical": "#005e59",
+        "tonalRamp": [
+          "oklch(15% 0.0754 188.49)",
+          "oklch(26% 0.0754 188.49)",
+          "oklch(38% 0.0754 188.49)",
+          "oklch(49% 0.0754 188.49)",
+          "oklch(61% 0.0754 188.49)",
+          "oklch(72% 0.0754 188.49)",
+          "oklch(84% 0.0754 188.49)",
+          "oklch(95% 0.0754 188.49)"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "薄荷浅滩",
+        "canonical": "#ddf3ee",
+        "tonalRamp": [
+          "oklch(15% 0.0240 180.63)",
+          "oklch(26% 0.0240 180.63)",
+          "oklch(38% 0.0240 180.63)",
+          "oklch(49% 0.0240 180.63)",
+          "oklch(61% 0.0240 180.63)",
+          "oklch(72% 0.0240 180.63)",
+          "oklch(84% 0.0240 180.63)",
+          "oklch(95% 0.0240 180.63)"
+        ]
+      },
+      "water": {
+        "role": "secondary",
+        "displayName": "水蓝墨",
+        "canonical": "#0878a2",
+        "tonalRamp": [
+          "oklch(15% 0.1082 232.22)",
+          "oklch(26% 0.1082 232.22)",
+          "oklch(38% 0.1082 232.22)",
+          "oklch(49% 0.1082 232.22)",
+          "oklch(61% 0.1082 232.22)",
+          "oklch(72% 0.1082 232.22)",
+          "oklch(84% 0.1082 232.22)",
+          "oklch(95% 0.1082 232.22)"
+        ]
+      },
+      "sleep": {
+        "role": "secondary",
+        "displayName": "暮紫墨",
+        "canonical": "#6554a6",
+        "tonalRamp": [
+          "oklch(15% 0.1269 290.64)",
+          "oklch(26% 0.1269 290.64)",
+          "oklch(38% 0.1269 290.64)",
+          "oklch(49% 0.1269 290.64)",
+          "oklch(61% 0.1269 290.64)",
+          "oklch(72% 0.1269 290.64)",
+          "oklch(84% 0.1269 290.64)",
+          "oklch(95% 0.1269 290.64)"
+        ]
+      },
+      "exercise": {
+        "role": "secondary",
+        "displayName": "赭橙墨",
+        "canonical": "#b54725",
+        "tonalRamp": [
+          "oklch(15% 0.1508 37.27)",
+          "oklch(26% 0.1508 37.27)",
+          "oklch(38% 0.1508 37.27)",
+          "oklch(49% 0.1508 37.27)",
+          "oklch(61% 0.1508 37.27)",
+          "oklch(72% 0.1508 37.27)",
+          "oklch(84% 0.1508 37.27)",
+          "oklch(95% 0.1508 37.27)"
+        ]
+      },
+      "water-action": {
+        "role": "secondary",
+        "displayName": "饮水按钮蓝",
+        "canonical": "#06769c",
+        "tonalRamp": [
+          "oklch(15% 0.1040 229.87)",
+          "oklch(26% 0.1040 229.87)",
+          "oklch(38% 0.1040 229.87)",
+          "oklch(49% 0.1040 229.87)",
+          "oklch(61% 0.1040 229.87)",
+          "oklch(72% 0.1040 229.87)",
+          "oklch(84% 0.1040 229.87)",
+          "oklch(95% 0.1040 229.87)"
+        ]
+      },
+      "water-arc": {
+        "role": "secondary",
+        "displayName": "晴空蓝",
+        "canonical": "#168dbc",
+        "tonalRamp": [
+          "oklch(15% 0.1184 231.98)",
+          "oklch(26% 0.1184 231.98)",
+          "oklch(38% 0.1184 231.98)",
+          "oklch(49% 0.1184 231.98)",
+          "oklch(61% 0.1184 231.98)",
+          "oklch(72% 0.1184 231.98)",
+          "oklch(84% 0.1184 231.98)",
+          "oklch(95% 0.1184 231.98)"
+        ]
+      },
+      "sleep-arc": {
+        "role": "secondary",
+        "displayName": "鸢尾紫",
+        "canonical": "#8770c8",
+        "tonalRamp": [
+          "oklch(15% 0.1316 294.15)",
+          "oklch(26% 0.1316 294.15)",
+          "oklch(38% 0.1316 294.15)",
+          "oklch(49% 0.1316 294.15)",
+          "oklch(61% 0.1316 294.15)",
+          "oklch(72% 0.1316 294.15)",
+          "oklch(84% 0.1316 294.15)",
+          "oklch(95% 0.1316 294.15)"
+        ]
+      },
+      "exercise-arc": {
+        "role": "secondary",
+        "displayName": "珊瑚橙",
+        "canonical": "#e8774f",
+        "tonalRamp": [
+          "oklch(15% 0.1505 39.83)",
+          "oklch(26% 0.1505 39.83)",
+          "oklch(38% 0.1505 39.83)",
+          "oklch(49% 0.1505 39.83)",
+          "oklch(61% 0.1505 39.83)",
+          "oklch(72% 0.1505 39.83)",
+          "oklch(84% 0.1505 39.83)",
+          "oklch(95% 0.1505 39.83)"
+        ]
+      },
+      "water-track": {
+        "role": "secondary",
+        "displayName": "浅水蓝",
+        "canonical": "#d7eef6",
+        "tonalRamp": [
+          "oklch(15% 0.0266 220.64)",
+          "oklch(26% 0.0266 220.64)",
+          "oklch(38% 0.0266 220.64)",
+          "oklch(49% 0.0266 220.64)",
+          "oklch(61% 0.0266 220.64)",
+          "oklch(72% 0.0266 220.64)",
+          "oklch(84% 0.0266 220.64)",
+          "oklch(95% 0.0266 220.64)"
+        ]
+      },
+      "sleep-track": {
+        "role": "secondary",
+        "displayName": "浅暮紫",
+        "canonical": "#eae4f7",
+        "tonalRamp": [
+          "oklch(15% 0.0262 300.26)",
+          "oklch(26% 0.0262 300.26)",
+          "oklch(38% 0.0262 300.26)",
+          "oklch(49% 0.0262 300.26)",
+          "oklch(61% 0.0262 300.26)",
+          "oklch(72% 0.0262 300.26)",
+          "oklch(84% 0.0262 300.26)",
+          "oklch(95% 0.0262 300.26)"
+        ]
+      },
+      "exercise-track": {
+        "role": "secondary",
+        "displayName": "浅珊瑚",
+        "canonical": "#fbe4d9",
+        "tonalRamp": [
+          "oklch(15% 0.0294 47.29)",
+          "oklch(26% 0.0294 47.29)",
+          "oklch(38% 0.0294 47.29)",
+          "oklch(49% 0.0294 47.29)",
+          "oklch(61% 0.0294 47.29)",
+          "oklch(72% 0.0294 47.29)",
+          "oklch(84% 0.0294 47.29)",
+          "oklch(95% 0.0294 47.29)"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "砖红",
+        "canonical": "#af3438",
+        "tonalRamp": [
+          "oklch(15% 0.1591 23.10)",
+          "oklch(26% 0.1591 23.10)",
+          "oklch(38% 0.1591 23.10)",
+          "oklch(49% 0.1591 23.10)",
+          "oklch(61% 0.1591 23.10)",
+          "oklch(72% 0.1591 23.10)",
+          "oklch(84% 0.1591 23.10)",
+          "oklch(95% 0.1591 23.10)"
+        ]
+      },
+      "surface-error": {
+        "role": "tertiary",
+        "displayName": "红粉底",
+        "canonical": "#ffefef",
+        "tonalRamp": [
+          "oklch(15% 0.0173 17.46)",
+          "oklch(26% 0.0173 17.46)",
+          "oklch(38% 0.0173 17.46)",
+          "oklch(49% 0.0173 17.46)",
+          "oklch(61% 0.0173 17.46)",
+          "oklch(72% 0.0173 17.46)",
+          "oklch(84% 0.0173 17.46)",
+          "oklch(95% 0.0173 17.46)"
+        ]
+      },
       "surface-page": {
         "role": "neutral",
-        "displayName": "冷静底色",
-        "canonical": "#F5F6F2",
-        "tonalRamp": ["#17201C", "#344039", "#56635C", "#7B8881", "#A4AEA8", "#CDD3CF", "#E8EBE8", "#F5F6F2"]
+        "displayName": "海盐白",
+        "canonical": "#f3f8f7",
+        "tonalRamp": [
+          "oklch(15% 0.0055 183.03)",
+          "oklch(26% 0.0055 183.03)",
+          "oklch(38% 0.0055 183.03)",
+          "oklch(49% 0.0055 183.03)",
+          "oklch(61% 0.0055 183.03)",
+          "oklch(72% 0.0055 183.03)",
+          "oklch(84% 0.0055 183.03)",
+          "oklch(95% 0.0055 183.03)"
+        ]
       },
-      "surface-dark": {
-        "role": "primary",
-        "displayName": "深林墨色",
-        "canonical": "#13221C",
-        "tonalRamp": ["#07100C", "#13221C", "#2A4036", "#466052", "#668274", "#8EA99B", "#BDD0C6", "#EDF5F1"]
+      "surface-raised": {
+        "role": "neutral",
+        "displayName": "纸白",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(26% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(49% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(72% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
       },
-      "accent-primary": {
-        "role": "primary",
-        "displayName": "判断荧光",
-        "canonical": "#D7F55F",
-        "tonalRamp": ["#253000", "#465800", "#687F09", "#8BA827", "#AED344", "#D7F55F", "#E8FA9D", "#F6FDDA"]
+      "surface-muted": {
+        "role": "neutral",
+        "displayName": "浅青灰",
+        "canonical": "#e8f1ef",
+        "tonalRamp": [
+          "oklch(15% 0.0099 181.40)",
+          "oklch(26% 0.0099 181.40)",
+          "oklch(38% 0.0099 181.40)",
+          "oklch(49% 0.0099 181.40)",
+          "oklch(61% 0.0099 181.40)",
+          "oklch(72% 0.0099 181.40)",
+          "oklch(84% 0.0099 181.40)",
+          "oklch(95% 0.0099 181.40)"
+        ]
       },
-      "accent-attention": {
-        "role": "tertiary",
-        "displayName": "谈判珊瑚",
-        "canonical": "#F27655",
-        "tonalRamp": ["#3A0B02", "#6B1D0D", "#963622", "#C35236", "#F27655", "#F69A81", "#FBC6B7", "#FDEBE5"]
+      "text-primary": {
+        "role": "neutral",
+        "displayName": "松墨",
+        "canonical": "#102f35",
+        "tonalRamp": [
+          "oklch(15% 0.0378 212.23)",
+          "oklch(26% 0.0378 212.23)",
+          "oklch(38% 0.0378 212.23)",
+          "oklch(49% 0.0378 212.23)",
+          "oklch(61% 0.0378 212.23)",
+          "oklch(72% 0.0378 212.23)",
+          "oklch(84% 0.0378 212.23)",
+          "oklch(95% 0.0378 212.23)"
+        ]
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "礁灰",
+        "canonical": "#526c70",
+        "tonalRamp": [
+          "oklch(15% 0.0312 207.87)",
+          "oklch(26% 0.0312 207.87)",
+          "oklch(38% 0.0312 207.87)",
+          "oklch(49% 0.0312 207.87)",
+          "oklch(61% 0.0312 207.87)",
+          "oklch(72% 0.0312 207.87)",
+          "oklch(84% 0.0312 207.87)",
+          "oklch(95% 0.0312 207.87)"
+        ]
+      },
+      "border-light": {
+        "role": "neutral",
+        "displayName": "薄雾线",
+        "canonical": "#dfeae7",
+        "tonalRamp": [
+          "oklch(15% 0.0124 178.00)",
+          "oklch(26% 0.0124 178.00)",
+          "oklch(38% 0.0124 178.00)",
+          "oklch(49% 0.0124 178.00)",
+          "oklch(61% 0.0124 178.00)",
+          "oklch(72% 0.0124 178.00)",
+          "oklch(84% 0.0124 178.00)",
+          "oklch(95% 0.0124 178.00)"
+        ]
+      },
+      "border-medium": {
+        "role": "neutral",
+        "displayName": "输入底线",
+        "canonical": "#c8d9d6",
+        "tonalRamp": [
+          "oklch(15% 0.0187 184.20)",
+          "oklch(26% 0.0187 184.20)",
+          "oklch(38% 0.0187 184.20)",
+          "oklch(49% 0.0187 184.20)",
+          "oklch(61% 0.0187 184.20)",
+          "oklch(72% 0.0187 184.20)",
+          "oklch(84% 0.0187 184.20)",
+          "oklch(95% 0.0187 184.20)"
+        ]
       }
     },
     "typographyMeta": {
       "display": {
-        "displayName": "账单标题",
-        "purpose": "输入页和关键结论的编辑式标题。"
+        "displayName": "周回顾数字",
+        "purpose": "四项统计的主数值，单位独立。"
+      },
+      "headline": {
+        "displayName": "结论",
+        "purpose": "Offer 结果的首句，可换行。"
+      },
+      "title": {
+        "displayName": "分组标题",
+        "purpose": "日常记录和回顾分组。"
       },
       "body": {
-        "displayName": "原生正文",
-        "purpose": "字段、按钮和说明使用的系统字体。"
+        "displayName": "正文",
+        "purpose": "默认阅读与输入文字。"
+      },
+      "label": {
+        "displayName": "字段名",
+        "purpose": "录入项目名称，常驻显示。"
+      },
+      "meta": {
+        "displayName": "附注",
+        "purpose": "单位、时段和隐私短句。"
+      },
+      "action": {
+        "displayName": "操作",
+        "purpose": "决策页的主次操作。"
       }
     },
     "shadows": [
       {
-        "name": "sticky-submit",
-        "value": "0 -3px 6px rgba(19,34,28,0.08)",
-        "purpose": "仅说明底部提交栏覆盖在滚动内容之上。"
+        "name": "celebration-dialog",
+        "value": "0 12px 32px rgba(15, 23, 42, 0.16)",
+        "purpose": "仅抬起达成弹框，底层内容放暗。"
+      },
+      {
+        "name": "plan-selected",
+        "value": "inset 0 0 0 1px #006d66",
+        "purpose": "选中的训练或恢复安排增加内边线，不改变尺寸。"
       }
     ],
     "motion": [
       {
-        "name": "state-fast",
+        "name": "transition-fast",
+        "value": "160ms ease-out",
+        "purpose": "按钮按压时改变不透明度和底色。"
+      },
+      {
+        "name": "decision-press",
+        "value": "150ms ease-out",
+        "purpose": "决策操作按压反馈。"
+      },
+      {
+        "name": "disclosure",
         "value": "180ms ease-out",
-        "purpose": "按压、选中和错误状态反馈。"
+        "purpose": "五险一金与决策页的展开箭头转向。"
+      },
+      {
+        "name": "celebration-arrive",
+        "value": "240ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "达成弹框轻抬入场，减少动态时关闭。"
+      },
+      {
+        "name": "celebration-confetti",
+        "value": "1000ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "达成彩屑只作装饰，减少动态时隐藏。"
       }
     ],
     "breakpoints": [
       {
-        "name": "narrow-phone",
+        "name": "decision-max-width",
+        "value": "350px"
+      },
+      {
+        "name": "daily-offer-max-width",
         "value": "360px"
       },
       {
-        "name": "content-cap",
-        "value": "560px"
+        "name": "journal-max-width",
+        "value": "364px"
+      },
+      {
+        "name": "journal-min-width",
+        "value": "414px"
+      },
+      {
+        "name": "journal-wide-min-width",
+        "value": "510px"
+      },
+      {
+        "name": "celebration-max-height",
+        "value": "650px"
       }
     ]
   },
   "components": [
     {
-      "name": "Primary Button",
+      "name": "决策主按钮",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "深色、直接、保持 52px 触控高度。",
-      "html": "<button class=\"ds-btn-primary\">算清真实涨幅 →</button>",
-      "css": ".ds-btn-primary{min-height:52px;padding:0 20px;border:0;border-radius:4px;background:#13221c;color:#fbfcf8;font:700 16px system-ui}.ds-btn-primary:hover{background:#254237}.ds-btn-primary:focus-visible{outline:3px solid #f27655;outline-offset:3px}"
+      "description": "进入下一步或查看结果；计算中禁止重复点击。",
+      "html": "<button class=\"ds-primary\" type=\"button\">查看结果</button>",
+      "css": ".ds-primary { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; border: 0; border-radius: 12px; padding: 11px 16px; background: #006d66; color: #fff; font: 600 16px/1.45 -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif; transition: opacity 150ms ease-out; } .ds-primary:hover:not(:disabled) { opacity: .9; } .ds-primary:focus-visible { outline: 2px solid #005e59; outline-offset: 2px; } .ds-primary:active:not(:disabled) { opacity: .65; } .ds-primary:disabled { background: #e8f1ef; color: #526c70; }"
     },
     {
-      "name": "Share Button",
+      "name": "决策次按钮",
       "kind": "button",
-      "refersTo": "button-share",
-      "description": "结果页唯一的荧光主动作。",
-      "html": "<button class=\"ds-btn-share\">分享结果摘要</button>",
-      "css": ".ds-btn-share{min-height:52px;padding:0 20px;border:0;border-radius:4px;background:#d7f55f;color:#13221c;font:700 16px system-ui}.ds-btn-share:hover{background:#c8e74d}.ds-btn-share:focus-visible{outline:3px solid #f27655;outline-offset:3px}"
+      "refersTo": "button-secondary",
+      "description": "与主按钮并排，返回已填步骤。",
+      "html": "<button class=\"ds-secondary\" type=\"button\">上一步</button>",
+      "css": ".ds-secondary { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; border: 0; border-radius: 12px; padding: 11px 16px; background: #ddf3ee; color: #006d66; font: 600 16px/1.45 -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif; transition: opacity 150ms ease-out; } .ds-secondary:hover:not(:disabled) { opacity: .9; } .ds-secondary:focus-visible { outline: 2px solid #005e59; outline-offset: 2px; } .ds-secondary:active:not(:disabled) { opacity: .65; } .ds-secondary:disabled { background: #e8f1ef; color: #526c70; }"
     },
     {
-      "name": "Offer Input",
+      "name": "Offer 金额输入",
       "kind": "input",
-      "refersTo": "input",
-      "description": "右对齐数字、可见单位和底线焦点。",
-      "html": "<label class=\"ds-field\">税前月薪 <span><input value=\"25000\" aria-label=\"税前月薪\"> 元</span></label>",
-      "css": ".ds-field{display:flex;align-items:center;justify-content:space-between;min-height:56px;color:#13221c;font:600 16px system-ui}.ds-field input{width:120px;border:0;border-bottom:1px solid #74827b;background:transparent;color:#13221c;font:700 17px ui-monospace;text-align:right}.ds-field input:focus{outline:0;border-bottom-color:#b83c20;box-shadow:0 2px 0 -1px #b83c20}"
+      "refersTo": "offer-input",
+      "description": "标签常驻，数值右对齐；留出单位与清除位置。",
+      "html": "<label class=\"ds-field\"><span class=\"ds-copy\">税前月薪<small>每月固定收入</small></span><span class=\"ds-control\"><input class=\"ds-input\" inputmode=\"decimal\" placeholder=\"输入金额\" aria-label=\"税前月薪，单位元\" maxlength=\"16\">元<span class=\"ds-space\" aria-hidden=\"true\"></span></span></label>",
+      "css": ".ds-field { display: flex; align-items: center; gap: 8px; background: #fff; color: #102f35; padding: 11px 2px 11px 15px; font: 600 15px/1.5 -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif; } .ds-copy { flex: 1; } .ds-copy small { display: block; margin-top: 2px; color: #526c70; font-size: 12px; font-weight: 400; } .ds-control { display: flex; align-items: center; flex: 0 0 54%; gap: 5px; color: #526c70; font-size: 13px; font-weight: 400; min-width: 0; } .ds-space { flex: 0 0 44px; } .ds-input { flex: 1; min-width: 0; width: 0; height: 44px; border: 0; border-bottom: 1px solid #c8d9d6; padding: 0 4px; background: transparent; text-align: right; color: #102f35; font: 600 17px/44px -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif; font-variant-numeric: tabular-nums; caret-color: #006d66; } .ds-input::placeholder { color: #526c70; font-size: 14px; font-weight: 400; } .ds-input:hover, .ds-input:focus, .ds-input:active { border-color: #006d66; color: #006d66; } .ds-input:focus-visible { outline: 2px solid #006d66; outline-offset: 1px; } .ds-input[aria-invalid=\"true\"] { border-color: #af3438; color: #af3438; }"
     },
     {
-      "name": "Selected Feedback",
-      "kind": "button",
-      "description": "不只靠颜色表达的下一步选中状态。",
-      "html": "<button class=\"ds-feedback\" aria-pressed=\"true\">重新谈薪</button>",
-      "css": ".ds-feedback{min-height:52px;padding:0 20px;border:1px solid #8d2618;border-radius:4px;background:#d7f55f;color:#13221c;box-shadow:inset 0 0 0 2px #f5f6f2,inset 0 0 0 3px #8d2618;font:700 16px system-ui}.ds-feedback:focus-visible{outline:3px solid #8d2618;outline-offset:3px}"
+      "name": "日常页签",
+      "kind": "nav",
+      "refersTo": "day-tabs",
+      "description": "短线和字重标识今天、回顾或我的节奏。选过去日期时首项改为补记。",
+      "html": "<nav class=\"ds-tabs\" aria-label=\"日常\"><button type=\"button\" aria-pressed=\"true\">今天</button><button type=\"button\" aria-pressed=\"false\">回顾</button><button type=\"button\" aria-pressed=\"false\">我的节奏</button></nav>",
+      "css": ".ds-tabs { display: flex; gap: 24px; margin: 0 2px 12px; } .ds-tabs button { display: flex; align-items: center; justify-content: center; position: relative; min-width: 48px; min-height: 46px; padding: 9px 2px; border: 0; background: transparent; color: #526c70; font: 500 16px/1.45 -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif; } .ds-tabs [aria-pressed=\"true\"] { color: #005e59; font-weight: 650; } .ds-tabs [aria-pressed=\"true\"]::before { content: \"\"; position: absolute; bottom: 1px; width: 22px; height: 3px; border-radius: 3px; background: #006d66; } .ds-tabs button:hover { color: #005e59; } .ds-tabs button:focus-visible { outline: 2px solid #006d66; } .ds-tabs button:active { opacity: .72; }"
+    },
+    {
+      "name": "训练与恢复安排",
+      "kind": "chip",
+      "refersTo": "plan-selected",
+      "description": "内边线和“已选”一起标出安排；安排不等于实际记录。",
+      "html": "<div class=\"ds-plan\"><button type=\"button\" aria-pressed=\"true\">已选 · 训练</button><button type=\"button\" aria-pressed=\"false\">恢复</button></div>",
+      "css": ".ds-plan { display: flex; gap: 8px; } .ds-plan button { flex: 1; min-width: 0; min-height: 46px; padding: 10px 12px; border: 0; border-radius: 12px; color: #526c70; background: #f1f5f4; font: 400 14px/1.45 -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif; } .ds-plan [aria-pressed=\"true\"] { color: #006d66; background: #ddf3ee; font-weight: 600; box-shadow: inset 0 0 0 1px #006d66; } .ds-plan button:hover { color: #005e59; } .ds-plan button:focus-visible { outline: 2px solid #005e59; outline-offset: 2px; } .ds-plan button:active { opacity: .72; }"
+    },
+    {
+      "name": "日常记录行",
+      "kind": "card",
+      "refersTo": "log-list",
+      "description": "清单中的大水一行。左侧看明细，右侧用常用杯直接记水。",
+      "html": "<div class=\"ds-log\"><button type=\"button\" class=\"ds-detail\" aria-expanded=\"false\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\" aria-hidden=\"true\" viewBox=\"0 0 32 32\" fill=\"#DEF4FC\" stroke=\"#097FA6\" stroke-width=\"2.15\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 3C13 8 6.7 14.3 6.7 19.7a9.3 9.3 0 0 0 18.6 0C25.3 14.4 19.1 8 16 3Z\"/><path d=\"M11 20a5 5 0 0 0 4 4\" fill=\"none\"/></svg><span>大水<svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M3 4.5 6 7.5 9 4.5\" stroke=\"#526c70\" stroke-width=\"1.6\" fill=\"none\"/></svg><small>饮水 · 调整杯量</small></span></button><button class=\"ds-cup\" type=\"button\" aria-label=\"记一杯水，250毫升\">+ 250 ml</button></div>",
+      "css": ".ds-log { display: flex; align-items: center; gap: 8px; min-height: 74px; padding: 0 16px; background: #fff; border-radius: 16px; } .ds-log button { border: 0; font-family: -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif; } .ds-detail { display: flex; align-items: center; flex: 1; gap: 13px; min-width: 0; min-height: 46px; padding: 11px 0; text-align: left; background: transparent; color: #102f35; font-size: 17px; font-weight: 650; line-height: 1.4; } .ds-detail > svg { flex: none; } .ds-detail span svg { margin-left: 6px; } .ds-detail small { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; line-height: 1.55; color: #526c70; } .ds-cup { min-width: 94px; min-height: 44px; padding: 9px 12px; border-radius: 12px; background: #06769c; color: #fff; font-size: 14px; font-weight: 600; } .ds-log button:hover { opacity: .9; } .ds-log button:focus-visible { outline: 2px solid #005e59; outline-offset: 2px; } .ds-log button:active { opacity: .72; } @media (max-width: 360px) { .ds-log { padding: 0 12px; min-height: 72px; } .ds-detail { gap: 9px; } .ds-detail > svg { width: 26px; height: 26px; } .ds-cup { min-width: 82px; padding: 8px; } }"
+    },
+    {
+      "name": "三环与图例",
+      "kind": "custom",
+      "refersTo": "ring-figure",
+      "description": "未记录时的三环。圆心是固定潮线，日目标与周目标各自计算。",
+      "html": "<div class=\"ds-rings\"><svg class=\"ds-figure\" aria-hidden=\"true\" viewBox=\"0 0 168 168\" fill=\"none\" stroke-width=\"14\" stroke-linecap=\"round\"><circle cx=\"84\" cy=\"84\" r=\"76\" stroke=\"#d7eef6\"/><circle cx=\"84\" cy=\"84\" r=\"55\" stroke=\"#eae4f7\"/><circle cx=\"84\" cy=\"84\" r=\"34\" stroke=\"#fbe4d9\"/><path d=\"M74 84a10 10 0 0 1 20 0\" stroke=\"#e8774f\" stroke-width=\"3.5\"/><path d=\"M68 86C74 80 79 92 85 86C91 80 96 92 100 86M68 93C74 87 79 99 85 93C91 87 96 99 100 93\" stroke=\"#006d66\" stroke-width=\"3.5\"/></svg><div class=\"ds-key\"><div><i></i>饮水<span><b>0</b> / 1500 ml</span></div><div><i></i>睡眠<span aria-label=\"未记录，目标7.5小时\"><b>—</b> / 7.5 小时</span></div><div><i></i>本周力量<span>未设目标　<b>0</b> 天</span></div></div></div>",
+      "css": ".ds-rings { display: flex; align-items: center; gap: 6%; padding: 13px 20px; background: #fff; color: #102f35; font: 550 13px/1.5 -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Helvetica Neue\", sans-serif; font-variant-numeric: tabular-nums; } .ds-figure { flex: none; width: 108px; height: 108px; } .ds-key { flex: 1; min-width: 0; } .ds-key > div { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; min-height: 35px; } .ds-key i { width: 7px; height: 7px; border-radius: 50%; background: #168dbc; } .ds-key div:nth-child(2) i { background: #8770c8; } .ds-key div:nth-child(3) i { background: #e8774f; } .ds-key span { margin-left: auto; color: #526c70; font-size: 12px; font-weight: 400; text-align: right; overflow-wrap: anywhere; } .ds-key b { font-size: 18px; font-weight: 650; color: #102f35; } @media (max-width: 360px) { .ds-rings { gap: 12px; padding: 12px 14px; } .ds-figure { width: 87px; height: 87px; } .ds-key > div { column-gap: 4px; min-height: 31px; } .ds-key b { font-size: 16px; } }"
     }
   ],
   "narrative": {
-    "northStar": "一张清醒的账",
-    "overview": "界面像一张随手可核对的职业决策账单：标题有编辑感，但输入、数字和按钮必须像成熟工具一样直接。手机上的用户往往正处于通勤或谈薪前的焦虑状态，信息层级应帮助他们从条件进入数字，再落到下一步。",
+    "northStar": "晴海日历",
+    "overview": "把每天打开的小程序做成一本沿海旅行日历。灯塔旁的天空留给日期和今天能做的事，海边列车驶向要比较的去处。插画只负责引路，翻到记录和计算，眼前就是纸白的清单。\n\n在家里记一杯水，或通勤时比较两份工作，都能顺着同一条线读下去：先看项目，再看数值和单位，最后决定要不要改。文字说清事实，留给用户自己判断。",
     "keyCharacteristics": [
-      "先输入、后结论的两页任务流。",
-      "宋体只负责关键标题，系统无衬线负责所有操作和说明。",
-      "三个选项始终使用固定灰、蓝、绿映射。",
-      "深色只用于结果阶段和主动作，不作为装饰背景。",
-      "所有核心触控目标不小于 44px。"
+      "画面左侧留给可操作的文字，右侧安放灯塔、松枝或列车。",
+      "饮水、睡眠、运动各有一色；圆环、周历和记录行相互照应。",
+      "同类项目共用一张白纸，数字对齐，说明紧跟数据。"
     ],
     "rules": [
       {
-        "name": "Fixed Option Rule",
-        "body": "当前工作永远是灰色、Offer A 永远是蓝色、Offer B 永远是绿色。",
+        "name": "三色归类",
+        "body": "颜色标项目，文字标周期。橙色内环是当周力量训练天数，周历橙点只表示当天有运动。",
         "section": "colors"
       },
       {
-        "name": "Interface Type Rule",
-        "body": "UI 标签、按钮和数据一律使用系统字体；宋体只承担阅读层级。",
+        "name": "读得出单位",
+        "body": "金额、时长和次数用系统字体的等宽数字，单位紧随数值；长值换行，不截断有效位。",
         "section": "typography"
       },
       {
-        "name": "Flat by Default Rule",
-        "body": "默认用色块、分隔线和间距表达层级，不使用悬浮卡片。",
+        "name": "纸面平放",
+        "body": "普通分组靠留白和细线分层，只有遮住下层内容的弹框需要投影。",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do 保持两页结构，让用户在结果页返回修改条件。",
-      "Do 明示 48 个工作周、240 个通勤日和税前估算边界。"
+      "Do 保留微信导航、返回手势、原生选择器和底部安全区；在 320px 窄屏检查每个触控区至少 44 × 44px。",
+      "Do 保持正文高对比，选中态同时使用文字与形状提示，给读屏提供项目、周期、数值和状态。",
+      "Do 明示本机保存与保存失败；清除前说明范围并确认，修改失败保留原记录和输入。",
+      "Do 在分享前展示接收者能看见的内容；选项变化立即作废旧预览。"
     ],
     "donts": [
-      "Don't 做成喧闹招聘广告、金融仪表盘、玻璃拟态 SaaS 模板或游戏化打分器。",
-      "Don't 交换当前工作、Offer A、Offer B 的灰、蓝、绿颜色映射。"
+      "Don't 用断签、排名、额外奖励或健康评分解释进度；未记录的睡眠不按零小时统计。",
+      "Don't 把占位提示当作标签，把未知值当作零，或把示例数据当作真实记录。",
+      "Don't 用不透明的总分替用户选方案，把税前估算说成税后收入，或把临时试算写回原账。",
+      "Don't 在分享链接、标题或静态达成封面中携带薪资、个人记录或核对状态。"
     ]
   }
 }

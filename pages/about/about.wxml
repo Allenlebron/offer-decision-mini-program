@@ -1,29 +1,51 @@
 <view class="decision-shell about-page">
-  <view class="decision-title">数字有口径，选择在你。</view>
-  <view class="decision-section">
-    <view class="decision-subtitle">我们怎么算</view>
-    <view wx:for="{{methods}}" wx:key="id" class="about-block"><view class="decision-subtitle">{{item.title}}</view><text class="decision-paragraph decision-muted">{{item.body}}</text></view>
+  <view class="about-switch" role="group" aria-label="说明分类">
+    <button wx:for="{{sections}}" wx:key="id" class="about-tab {{section === item.id ? 'current' : ''}}" data-section="{{item.id}}" bindtap="changeSection" hover-class="decision-pressed" aria-pressed="{{section === item.id}}">{{item.title}}</button>
   </view>
-  <view class="decision-section">
-    <view class="decision-subtitle">参考来源</view>
-    <view wx:for="{{sources}}" wx:key="id" class="about-block">
-      <view>{{item.title}} · {{item.author}}</view>
-      <text class="decision-paragraph decision-muted">参考篇目：{{item.articleTitle}}；{{item.sections}}。</text>
-      <text class="decision-paragraph decision-muted">{{item.summary}}</text>
-      <text class="decision-paragraph decision-muted">{{item.adaptation}}</text>
-      <text class="decision-paragraph decision-muted">{{item.reviewScope}}</text>
-      <text class="decision-paragraph decision-muted">{{item.limitations}}</text>
-      <text class="decision-paragraph decision-muted">{{item.versionLabel}}。授权：{{item.licenseName}}。</text>
-      <view class="source-links"><button class="decision-link" data-id="project" bindtap="copySource" hover-class="decision-pressed">复制项目链接</button><button class="decision-link" data-id="article" bindtap="copySource" hover-class="decision-pressed">复制篇目链接</button><button class="decision-link" data-id="license" bindtap="copySource" hover-class="decision-pressed">复制授权链接</button></view>
-      <text class="decision-paragraph decision-muted">学习与消费场景只参考下列篇目的选题和成本拆分思路，公式与输入由本产品设计，不直接沿用原书收益数字。</text>
-      <button wx:for="{{item.related}}" wx:for-item="related" wx:key="id" class="decision-link" data-id="{{related.id}}" bindtap="copySource" hover-class="decision-pressed">复制《{{related.title}}》链接</button>
+  <block wx:if="{{section === 'privacy'}}">
+    <view class="decision-group">
+      <view wx:for="{{privacy}}" wx:key="id" class="about-block">
+        <view class="about-heading" role="heading" aria-level="2">{{item.title}}</view>
+        <text class="decision-paragraph decision-muted">{{item.body}}</text>
+      </view>
     </view>
-    <text class="decision-paragraph decision-muted">{{contentNotice}}</text>
+    <view class="decision-section">
+      <view class="decision-subtitle" role="heading" aria-level="2">数据管理</view>
+      <text class="decision-muted delete-description">清除后，日常记录和目标、七个场景的草稿与结果、核对状态都无法恢复。</text>
+      <button class="decision-secondary delete-button" bindtap="clearData" hover-class="decision-pressed">清除全部本机数据</button>
+    </view>
+  </block>
+  <view wx:elif="{{section === 'methods'}}" class="decision-group">
+    <view wx:for="{{methods}}" wx:key="id" class="about-block method-block">
+      <button class="about-method" data-id="{{item.id}}" bindtap="toggleMethod" hover-class="decision-pressed" aria-expanded="{{expandedMethod === item.id}}">
+        <text>{{item.title}}</text><view class="decision-chevron {{expandedMethod === item.id ? 'is-open' : ''}}" aria-hidden="true"></view>
+      </button>
+      <text wx:if="{{expandedMethod === item.id}}" class="decision-muted method-description">{{item.body}}</text>
+    </view>
   </view>
-  <view class="decision-section">
-    <view class="decision-subtitle">你的数据</view>
-    <view wx:for="{{privacy}}" wx:key="id" class="about-block"><view class="decision-subtitle">{{item.title}}</view><text class="decision-paragraph decision-muted">{{item.body}}</text></view>
-  </view>
-  <button class="decision-secondary decision-section" bindtap="clearData" hover-class="decision-pressed">清除全部本机数据</button>
-  <button class="decision-link" bindtap="goHome" hover-class="decision-pressed">返回首页</button>
+  <block wx:else>
+    <view wx:for="{{sources}}" wx:key="id" class="decision-group">
+      <view class="about-block">
+        <view class="about-heading" role="heading" aria-level="2">{{item.title}} · {{item.author}}</view>
+        <text class="decision-paragraph decision-muted">参考篇目：{{item.articleTitle}}；{{item.sections}}。</text>
+        <text class="decision-paragraph decision-muted">{{item.summary}}</text>
+        <text class="decision-paragraph decision-muted">{{item.adaptation}}</text>
+        <text class="decision-paragraph decision-muted">{{item.reviewScope}}</text>
+        <text class="decision-paragraph decision-muted">{{item.limitations}}</text>
+        <text class="decision-paragraph decision-muted">{{item.versionLabel}}。授权：{{item.licenseName}}。</text>
+        <view class="source-links">
+          <button class="decision-link" data-id="project" bindtap="copySource" hover-class="decision-pressed">复制项目链接</button>
+          <button class="decision-link" data-id="article" bindtap="copySource" hover-class="decision-pressed">复制篇目链接</button>
+          <button class="decision-link" data-id="license" bindtap="copySource" hover-class="decision-pressed">复制授权链接</button>
+        </view>
+      </view>
+      <view class="about-block">
+        <view class="about-heading" role="heading" aria-level="2">相关篇目</view>
+        <text class="decision-paragraph decision-muted">学习、消费和副业场景只参考下列篇目的选题和成本拆分思路，公式与输入由本产品设计，不直接沿用原书收益数字。</text>
+        <button wx:for="{{item.related}}" wx:for-item="related" wx:key="id" class="decision-link related-link" data-id="{{related.id}}" bindtap="copySource" hover-class="decision-pressed">复制《{{related.title}}》链接</button>
+      </view>
+    </view>
+    <text class="decision-paragraph decision-muted source-notice">{{contentNotice}}</text>
+  </block>
+  <view class="decision-links"><button class="decision-link" bindtap="goHome" hover-class="decision-pressed">返回决策</button></view>
 </view>

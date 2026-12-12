@@ -20,7 +20,7 @@
       aria-pressed="{{job.selected ? 'true' : 'false'}}"
     >
       <text>{{job.title}}</text>
-      <text wx:if="{{job.isComplete}}" class="job-tab-check" aria-label="已填写">✓</text>
+      <view wx:if="{{job.isComplete}}" class="job-tab-check" aria-role="img" aria-label="已填写"></view>
       <text wx:else class="job-tab-count mono-data">{{job.filledCount}}/5</text>
     </button>
     <button
@@ -32,8 +32,7 @@
     >+ Offer B</button>
   </view>
 
-  <view wx:if="{{activeJob}}" class="entry-note">
-    <view class="info-mark" aria-hidden="true">i</view>
+  <view wx:if="{{activeJob}}" class="entry-instruction">
     <text>{{activeJob.id === 'current' ? '只填确定会拿到的钱，按实际时间估算。' : activeDescription}}</text>
     <button
       wx:if="{{activeJob.id === 'offerB'}}"
@@ -61,7 +60,7 @@
           id="field-{{activeJob.id}}-{{field.key}}"
           class="field-row {{field.error ? 'field-row-error' : ''}}"
         >
-          <view class="field-main">
+          <view class="field-main {{field.value.length > 8 ? 'field-wide' : ''}}">
             <view class="field-copy">
               <label class="field-label" for="input-{{activeJob.id}}-{{field.key}}">{{field.label}}</label>
               <text class="field-hint">{{field.hint}}</text>
@@ -74,7 +73,7 @@
                 inputmode="decimal"
                 value="{{field.value}}"
                 placeholder="{{field.placeholder}}"
-                placeholder-style="color:#66748A;font-weight:500"
+                placeholder-style="color:#526C70;font-weight:400;font-size:14px"
                 maxlength="16"
                 cursor-spacing="250"
                 data-job-id="{{activeJob.id}}"
@@ -94,7 +93,8 @@
                 bindtap="clearField"
                 hover-class="clear-field-button-active"
                 aria-label="清除{{field.label}}"
-              >×</button>
+              ><view class="clear-mark" aria-hidden="true"></view></button>
+              <view wx:else class="clear-space" aria-hidden="true"></view>
             </view>
           </view>
           <text
@@ -132,7 +132,7 @@
                 inputmode="decimal"
                 value="{{field.value}}"
                 placeholder="{{field.placeholder}}"
-                placeholder-style="color:#66748A;font-weight:500"
+                placeholder-style="color:#526C70;font-weight:400;font-size:14px"
                 maxlength="16"
                 cursor-spacing="250"
                 data-job-id="{{activeJob.id}}"
@@ -152,7 +152,8 @@
                 bindtap="clearField"
                 hover-class="clear-field-button-active"
                 aria-label="清除{{field.label}}"
-              >×</button>
+              ><view class="clear-mark" aria-hidden="true"></view></button>
+              <view wx:else class="clear-space" aria-hidden="true"></view>
             </view>
           </view>
           <text
@@ -178,7 +179,7 @@
           <text class="benefit-title">五险一金</text>
           <view class="benefit-toggle-meta">
             <text class="benefit-state">{{activeBenefitFilledCount ? '已填 ' + activeBenefitFilledCount + ' 项' : '可选'}}</text>
-            <text class="benefit-chevron {{showBenefits ? 'benefit-chevron-open' : ''}}" aria-hidden="true">›</text>
+            <view class="benefit-chevron {{showBenefits ? 'benefit-chevron-open' : ''}}" aria-hidden="true"></view>
           </view>
         </view>
 
@@ -191,7 +192,7 @@
             id="field-{{activeJob.id}}-{{field.key}}"
             class="field-row {{field.error ? 'field-row-error' : ''}}"
           >
-            <view class="field-main">
+            <view class="field-main {{field.value.length > 8 ? 'field-wide' : ''}}">
               <view class="field-copy">
                 <label class="field-label" for="input-{{activeJob.id}}-{{field.key}}">{{field.label}}</label>
                 <text class="field-hint">{{field.hint}}</text>
@@ -204,7 +205,7 @@
                   inputmode="decimal"
                   value="{{field.value}}"
                   placeholder="{{field.placeholder}}"
-                  placeholder-style="color:#66748A;font-weight:500"
+                  placeholder-style="color:#526C70;font-weight:400;font-size:14px"
                   maxlength="16"
                   cursor-spacing="250"
                   data-job-id="{{activeJob.id}}"
@@ -224,7 +225,8 @@
                   bindtap="clearField"
                   hover-class="clear-field-button-active"
                   aria-label="清除{{field.label}}"
-                >×</button>
+                ><view class="clear-mark" aria-hidden="true"></view></button>
+                <view wx:else class="clear-space" aria-hidden="true"></view>
               </view>
             </view>
             <text
@@ -261,15 +263,17 @@
       <text>公司公积金年缴存 = 缴存基数 × 公司比例 × 12；公司五险暂不折算金额。</text>
     </view>
   </view>
-  <button class="clear-data-button" bindtap="resetOffer" hover-class="clear-data-button-active">重新填写当前场景</button>
-  <button class="clear-data-button" bindtap="openAbout" hover-class="clear-data-button-active">来源与隐私说明</button>
-  <button class="clear-data-button" bindtap="goHome" hover-class="clear-data-button-active">返回首页</button>
+  <view class="aux-actions">
+    <button class="clear-data-button" bindtap="resetOffer" hover-class="clear-data-button-active">重新填写</button>
+    <button class="clear-data-button" bindtap="openAbout" hover-class="clear-data-button-active">来源与隐私</button>
+    <button class="clear-data-button" bindtap="goHome" hover-class="clear-data-button-active">返回决策</button>
+  </view>
 
   <view class="submit-bar">
     <view class="submit-bar-inner">
       <view class="preview-card" aria-label="{{activeJob.title}}实时估算">
         <view class="preview-item">
-          <text class="preview-label">综合价值</text>
+          <text class="preview-label">年综合价值</text>
           <text class="preview-value mono-data">{{activePreview.annualText}}</text>
         </view>
         <view class="preview-divider" aria-hidden="true"></view>

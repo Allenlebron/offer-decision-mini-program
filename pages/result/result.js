@@ -182,6 +182,20 @@ Page({
         })),
       },
     ];
+    // Compare the two headline metrics against the largest value in their own row.
+    for (const row of comparisonRows) {
+      if (row.metric !== "annual" && row.metric !== "hourly") continue;
+      const annual = row.metric === "annual";
+      const key = annual ? "totalAnnualValue" : "hourlyValue";
+      const maximum = Math.max(...results.map((job) => job[key]));
+      row.cells.forEach((cell, index) => {
+        const job = resultCards[index];
+        cell.barPercent = maximum > 0 ? job[key] / maximum * 100 : 0;
+        if (cell.highlighted) {
+          cell.leadLabel = annual ? job.annualLeaderLabel : job.hourlyLeaderLabel;
+        }
+      });
+    }
     const benefitRows = [
       {
         metric: "social-insurance-base",
@@ -247,6 +261,7 @@ Page({
         : annualLeaderText === hourlyLeaderText
         ? `${annualLeaderText}，综合价值和时间回报都领先`
         : `${annualLeaderText} 综合价值更高，${hourlyLeaderText} 时间回报更高`;
+    const displaySummary = summaryTitle;
     if (analysis.hasMissingHousingFund) {
       summaryTitle = `按已填写项目比较：${summaryTitle}。部分公司公积金未计入。`;
     }
@@ -257,6 +272,10 @@ Page({
       storageNotice: payload.saved === false ? "草稿与结果未保存完整，退出微信后可能无法恢复。" : "",
       headline: analysis.headline,
       summaryTitle,
+      displaySummary,
+      missingFund: analysis.hasMissingHousingFund,
+      longValues: [...comparisonRows, ...benefitRows].some((row) =>
+        row.cells.some((cell) => cell.value.length > 8)),
       resultCards,
       comparisonTitle: `${results.length === 3 ? "三方" : "两方"}对比`,
       comparisonRows,

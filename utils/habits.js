@@ -122,9 +122,9 @@ function goalProgress(state, key) {
   const day = summary(state, key);
   const week = weekSummary(state, key);
   return [
-    { id: "water", label: "饮水", period: "当天", value: day.water, unit: "ml", color: "#2463FF", track: "#E2E9FC" },
-    { id: "sleep", label: "睡眠", period: "当天", value: day.sleep, unit: "小时", color: "#7952C7", track: "#ECE6F7" },
-    { id: "strength", label: "力量训练", period: "本周", value: week.strengthDays, unit: "天", color: "#16785C", track: "#E0EFE9" },
+    { id: "water", label: "饮水", period: "当天", value: day.water, unit: "ml", color: "#168DBC", track: "#D7EEF6" },
+    { id: "sleep", label: "睡眠", period: "当天", value: day.sleep, unit: "小时", color: "#8770C8", track: "#EAE4F7" },
+    { id: "strength", label: "力量训练", period: "本周", value: week.strengthDays, unit: "天", color: "#E8774F", track: "#FBE4D9" },
   ].map((item) => {
     const goal = (item.id === "strength" ? state.goals.strengthDays : state.goals[item.id]) || 0;
     const percent = goal ? Math.min(100, (item.value || 0) / goal * 100) : 0;

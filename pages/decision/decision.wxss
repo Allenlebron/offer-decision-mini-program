@@ -1,16 +1,34 @@
 @import "../../styles/decision.wxss";
-.form-page { padding-top: 8px; }
-.form-progress { display: flex; justify-content: space-between; align-items: center; margin: 24px 0 16px; }
-.form-fields { background: var(--surface-raised); border: 1px solid var(--border-light); border-radius: 12px; }
-.decision-field { padding: 16px; }
+
+.form-page { padding-top: 10px; }
+.form-heading, .form-progress, .step-indicator, .step-marks { display: flex; align-items: center; }
+.form-heading, .form-progress { justify-content: space-between; gap: 10px; }
+.form-heading .example-link { flex: none; padding-right: 0; font-weight: 600; }
+.form-description { margin-top: 2px; font-size: 14px; }
+.form-progress { margin: 14px 0; }
+.step-indicator { gap: 10px; color: var(--accent); font-size: 13px; font-weight: 600; }
+.step-marks { gap: 4px; }
+.step-mark { width: 36px; height: 4px; border-radius: 2px; background: #C9DDD9; }
+.step-mark.reached { background: var(--accent); }
+.decision-field { padding: 16px 0 15px; }
 .decision-field + .decision-field { border-top: 1px solid var(--border-light); }
-.field-name { display: block; font-size: 16px; font-weight: 650; line-height: 1.5; }
-.decision-input-wrap { display: flex; align-items: center; margin-top: 8px; border: 1px solid var(--border-light); border-radius: 8px; padding: 0 12px; }
-.decision-input-wrap:focus-within { border-color: var(--accent); }
-.decision-input { flex: 1; width: 0; min-width: 0; height: 48px; font-size: 17px; }
-.input-unit { flex-shrink: 0; margin-left: 8px; color: var(--text-secondary); font-size: 14px; }
-.field-help { display: block; color: var(--text-secondary); font-size: 14px; line-height: 1.6; margin-top: 8px; }
-.input-invalid { border-color: var(--danger); background: var(--surface-error-soft); }
+.field-name { display: block; font-size: 16px; font-weight: 600; line-height: 1.45; }
+.field-name .decision-local { font-weight: 400; }
+.decision-input-wrap {
+  display: flex;
+  align-items: center;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--surface-page);
+}
+.decision-input-wrap:focus-within { border-color: var(--accent); background: var(--surface-raised); }
+.decision-input { flex: 1; width: 0; min-width: 0; height: 44px; font-size: 18px; font-weight: 600; caret-color: var(--accent); }
+.field-placeholder { color: var(--text-secondary); font-size: 15px; font-weight: 400; }
+.input-unit { flex: none; margin-left: 8px; color: var(--text-secondary); font-size: 14px; }
+.field-help { display: block; margin-top: 7px; color: var(--text-secondary); font-size: 13px; line-height: 1.55; }
+.decision-input-wrap.input-invalid { border-color: var(--danger); background: var(--surface-error-soft); }
 .input-invalid + .field-help { color: var(--danger); }
-.form-actions { margin-top: 24px; }
-.form-footer { display: flex; justify-content: center; margin-top: 16px; gap: 8px; }
+.form-actions { margin-top: 20px; }
+.form-page .form-actions > .decision-primary { flex-grow: 1.45; }
